@@ -199,7 +199,7 @@ Twitch and YouTube integrations.
 import { TwitchApi, downloadYouTubeAudio } from '@toolkit/api';
 
 // Download VOD audio
-await downloadYouTubeAudio('dQw4w9WgXcQ', './audio');
+await downloadYouTubeAudio('VIDEO_ID', './audio');
 
 // Create a clip
 const api = new TwitchApi({ clientId, accessToken });
