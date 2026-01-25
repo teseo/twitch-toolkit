@@ -97,7 +97,8 @@ export function groupWordsIntoChunks(
 /**
  * Pre-scan for explicit signals in text
  */
-export function preScanExplicitSignals(wordTimings: WordTiming[]): Map<number, string[]> {
+export function preScanExplicitSignals(wordTimings: WordTiming[], chunkMinutes: number = 2): Map<number, string[]> {
+  const chunkSeconds = chunkMinutes * 60;
   const fullText = wordTimings.map(w => w.word.toLowerCase()).join(' ');
   const signals = new Map<number, string[]>();
 
@@ -109,7 +110,7 @@ export function preScanExplicitSignals(wordTimings: WordTiming[]): Map<number, s
       for (let i = 0; i < wordTimings.length; i++) {
         charCount += wordTimings[i].word.length + 1;
         if (charCount > pos) {
-          const chunkIndex = Math.floor(wordTimings[i].startTime / 120); // 2-min chunks
+          const chunkIndex = Math.floor(wordTimings[i].startTime / chunkSeconds);
           if (!signals.has(chunkIndex)) {
             signals.set(chunkIndex, []);
           }
@@ -198,7 +199,7 @@ export async function scoreHighlights(
   console.log(`Processing ${chunks.length} chunks...`);
 
   // Pre-scan for explicit signals
-  const explicitSignals = preScanExplicitSignals(filteredWords);
+  const explicitSignals = preScanExplicitSignals(filteredWords, chunkMinutes);
 
   // Detect lyrics if enabled
   let lyricsSegments: LyricsSegment[] = [];
