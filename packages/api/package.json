@@ -1,0 +1,24 @@
+{
+  "name": "@toolkit/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@toolkit/shared": "workspace:*",
+    "googleapis": "^144.0.0",
+    "open": "^10.1.0",
+    "tmi.js": "^1.8.5"
+  },
+  "devDependencies": {
+    "@types/tmi.js": "^1.8.6",
+    "typescript": "^5.7.0"
+  }
+}

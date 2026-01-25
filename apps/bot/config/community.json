@@ -1,0 +1,20 @@
+{
+  "community": {
+    "reina": ["mariajosobrasada"],
+    "mods": [],
+    "vips": [],
+    "subs": [],
+    "gifters": {},
+    "bots": ["streamelements", "streamlabs", "nightbot", "manolitozurrapa"]
+  },
+  "emotes": {
+    "happy": ["teseoFeliz", "teseoHappy"],
+    "love": ["teseoCorazon", "teseoLove"],
+    "clap": ["teseoClap", "teseoGG"],
+    "sad": ["teseoSad", "teseoCry"],
+    "funny": ["teseoLOL", "teseoRisitas"],
+    "rock": ["teseoRock", "teseoMetal"]
+  },
+  "vipUsers": ["mariajosobrasada", "glorimar97", "teseo"],
+  "watchedUsers": ["julsthewizard"]
+}
