@@ -21,6 +21,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Setup test fixtures
+        run: cp apps/bot/literales.example.json apps/bot/literales.json
+
       - name: Typecheck
         run: bun run typecheck
 
