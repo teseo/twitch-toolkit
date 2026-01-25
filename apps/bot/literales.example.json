@@ -35,17 +35,9 @@
     ]
   },
   "fallback_ia": {
-    "es": [
-      "Hmm, no sé qué decir...",
-      "Se me ha ido el santo al cielo..."
-    ],
-    "en": [
-      "Hmm, I'm not sure what to say...",
-      "My mind went blank..."
-    ],
-    "af": [
-      "Hmm, ek weet nie wat om te sê nie..."
-    ]
+    "es": "Hmm, no sé qué decir... Se me ha ido el santo al cielo.",
+    "en": "Hmm, I'm not sure what to say... My mind went blank.",
+    "af": "Hmm, ek weet nie wat om te sê nie..."
   },
   "mensajes_bot": {
     "es": {
