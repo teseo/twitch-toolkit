@@ -1,0 +1,24 @@
+{
+  "name": "@apps/scorer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "score": "bun run src/scripts/score-highlights.ts",
+    "transcribe": "bun run src/scripts/transcribe.ts",
+    "detect-lyrics": "bun run src/scripts/detect-lyrics.ts",
+    "extract-clips": "bun run src/scripts/extract-clips.ts",
+    "setup-auth": "bun run src/scripts/setup-auth.ts",
+    "list-videos": "bun run src/scripts/list-videos.ts"
+  },
+  "dependencies": {
+    "@toolkit/shared": "workspace:*",
+    "@toolkit/llm": "workspace:*",
+    "@toolkit/api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.bun/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+
+# Config files with secrets
+config/client_secrets.json
+config/tokens.json
+
+# Bot personality (user-specific)
+apps/bot/config/personality.json
+apps/bot/context/CHANNEL.md
+apps/bot/literales.json
+
+# Runtime data
+data/
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.temp

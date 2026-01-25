@@ -1,0 +1,25 @@
+{
+  "name": "@apps/bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "bun run src/index.ts",
+    "dev": "bun run --watch src/index.ts",
+    "auth": "bun run src/scripts/auth.ts"
+  },
+  "dependencies": {
+    "@toolkit/api": "workspace:*",
+    "@toolkit/llm": "workspace:*",
+    "@toolkit/shared": "workspace:*",
+    "dotenv": "^17.2.3",
+    "openai": "^6.16.0",
+    "tmi.js": "^1.8.5"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/tmi.js": "^1.8.6",
+    "typescript": "^5.7.0"
+  }
+}

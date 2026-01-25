@@ -1,0 +1,19 @@
+{
+  "name": "@apps/socialmedia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "extract-clips": "bun run src/scripts/extract-clips.ts"
+  },
+  "dependencies": {
+    "@toolkit/shared": "workspace:*",
+    "@toolkit/llm": "workspace:*",
+    "@toolkit/api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.0"
+  }
+}

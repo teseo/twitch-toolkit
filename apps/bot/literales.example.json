@@ -1,0 +1,79 @@
+{
+  "system_prompt": {
+    "es": "Eres un bot de chat de Twitch. Respuestas máximo 350 caracteres. Sé natural y divertido.",
+    "en": "You are a Twitch chat bot. Responses max 350 characters. Be natural and fun.",
+    "af": "Jy is 'n Twitch klets bot. Antwoorde maksimum 350 karakters. Wees natuurlik en pret."
+  },
+  "facts": {
+    "es": [
+      "Dato curioso 1 en español",
+      "Dato curioso 2 en español",
+      "Dato curioso 3 en español"
+    ],
+    "en": [
+      "Fun fact 1 in English",
+      "Fun fact 2 in English",
+      "Fun fact 3 in English"
+    ],
+    "af": [
+      "Prettige feit 1 in Afrikaans",
+      "Prettige feit 2 in Afrikaans"
+    ]
+  },
+  "piropos": {
+    "es": [
+      "Piropo o cumplido 1",
+      "Piropo o cumplido 2"
+    ],
+    "en": [
+      "Compliment 1",
+      "Compliment 2"
+    ],
+    "af": [
+      "Kompliment 1",
+      "Kompliment 2"
+    ]
+  },
+  "fallback_ia": {
+    "es": [
+      "Hmm, no sé qué decir...",
+      "Se me ha ido el santo al cielo..."
+    ],
+    "en": [
+      "Hmm, I'm not sure what to say...",
+      "My mind went blank..."
+    ],
+    "af": [
+      "Hmm, ek weet nie wat om te sê nie..."
+    ]
+  },
+  "mensajes_bot": {
+    "es": {
+      "no_access": "Lo siento {user}, necesitas estar suscrito para usar este comando.",
+      "limit": "{user}, has alcanzado tu límite de {limit} mensajes para esta sesión.",
+      "search_limit": "{user}, has alcanzado tu límite de búsquedas.",
+      "cooldown": "Espera {seconds} segundos, {user}.",
+      "error": "Algo salió mal, {user}. Inténtalo de nuevo.",
+      "unlimited": "{user}, tienes mensajes ilimitados.",
+      "remaining": "{user}, te quedan {remaining} de {limit} mensajes."
+    },
+    "en": {
+      "no_access": "Sorry {user}, you need to be subscribed to use this command.",
+      "limit": "{user}, you've reached your limit of {limit} messages for this session.",
+      "search_limit": "{user}, you've reached your search limit.",
+      "cooldown": "Wait {seconds} seconds, {user}.",
+      "error": "Something went wrong, {user}. Try again.",
+      "unlimited": "{user}, you have unlimited messages.",
+      "remaining": "{user}, you have {remaining} of {limit} messages left."
+    },
+    "af": {
+      "no_access": "Jammer {user}, jy moet ingeteken wees om hierdie opdrag te gebruik.",
+      "limit": "{user}, jy het jou limiet van {limit} boodskappe vir hierdie sessie bereik.",
+      "search_limit": "{user}, jy het jou soeklimiet bereik.",
+      "cooldown": "Wag {seconds} sekondes, {user}.",
+      "error": "Iets het verkeerd gegaan, {user}. Probeer weer.",
+      "unlimited": "{user}, jy het onbeperkte boodskappe.",
+      "remaining": "{user}, jy het {remaining} van {limit} boodskappe oor."
+    }
+  }
+}

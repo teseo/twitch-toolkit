@@ -1,0 +1,20 @@
+{
+  "community": {
+    "reina": ["tu_usuario_especial"],
+    "mods": ["mod1", "mod2", "mod3"],
+    "vips": ["vip1", "vip2", "vip3"],
+    "subs": ["sub1", "sub2", "sub3"],
+    "gifters": { "gifter1": 5, "gifter2": 2 },
+    "bots": ["streamelements", "streamlabs", "nightbot", "tu_bot"]
+  },
+  "emotes": {
+    "happy": ["canalFeliz", "canalHappy"],
+    "love": ["canalCorazon", "canalLove"],
+    "clap": ["canalClap", "canalGG"],
+    "sad": ["canalSad", "canalCry"],
+    "funny": ["canalLOL", "canalJaja"],
+    "rock": ["canalRock", "canalMetal"]
+  },
+  "vipUsers": ["usuario_especial_1", "usuario_especial_2"],
+  "watchedUsers": []
+}
