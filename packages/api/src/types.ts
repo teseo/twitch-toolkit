@@ -32,6 +32,7 @@ export interface DownloadProgress {
 export interface DownloadOptions {
   onProgress?: (progress: DownloadProgress) => void;
   outputDir?: string;
+  force?: boolean;
 }
 
 /**
@@ -62,20 +63,4 @@ export interface TwitchClip {
   id: string;
   url: string;
   editUrl: string;
-}
-
-/**
- * Search result from Brave Search
- */
-export interface SearchResult {
-  title: string;
-  url: string;
-  description: string;
-}
-
-/**
- * Search options
- */
-export interface SearchOptions {
-  count?: number;
 }
