@@ -7,6 +7,7 @@ loadRootEnv();
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { parseArgs } from 'util';
 import { basename, join } from 'path';
+import { downloadYouTubeAudio } from '@toolkit/api';
 import {
   detectSongs,
   calculateGaps,
@@ -18,13 +19,14 @@ import {
 } from '../services/acrcloud';
 
 const OUTPUT_DIR = 'data/song-detection';
+const AUDIO_DIR = 'data/audio';
 
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
   options: {
     audio: { type: 'string', short: 'a' },
     'scan-interval': { type: 'string', default: '30' },
-    'skip-minutes': { type: 'string', default: '10' },
+    'skip-minutes': { type: 'string', default: '0' },
     'volume-threshold': { type: 'string', default: '-20' },
     'min-gap': { type: 'string', default: '30' },
     'gap-padding': { type: 'string', default: '5' },
@@ -38,15 +40,19 @@ const { values, positionals } = parseArgs({
 
 if (values.help) {
   console.log(`
-Usage: bun run detect-songs-acrcloud --audio <audio-file>
+Usage: bun run detect-songs-acrcloud <VIDEO_ID>
+       bun run detect-songs-acrcloud --audio <audio-file>
 
 Detects songs using ACRCloud music recognition API.
 Returns songs with timestamps + gaps (non-music segments) for Whisper.
 
+Arguments:
+  VIDEO_ID                 YouTube video ID (will download audio if not exists)
+
 Options:
-  --audio, -a <path>       Audio file to analyze
+  --audio, -a <path>       Audio file to analyze (alternative to VIDEO_ID)
   --scan-interval <secs>   Seconds between ACRCloud samples (default: 30)
-  --skip-minutes <mins>    Skip first N minutes (intro music) (default: 10)
+  --skip-minutes <mins>    Skip first N minutes (intro music) (default: 0)
   --volume-threshold <dB>  Min volume to query ACRCloud (default: -20)
                            Lower = quieter. Background music is usually < -25dB
   --min-gap <secs>         Minimum gap duration to report (default: 30)
@@ -62,8 +68,9 @@ Environment:
   ACRCLOUD_HOST            ACRCloud host (default: identify-eu-west-1.acrcloud.com)
 
 Example:
+  bun run detect-songs-acrcloud Ov122lnO73U
   bun run detect-songs-acrcloud --audio stream.mp3 --json
-  bun run detect-songs-acrcloud --audio stream.mp3 --output results.json
+  bun run detect-songs-acrcloud Ov122lnO73U --skip-minutes=10 --output results.json
 `);
   process.exit(0);
 }
@@ -83,14 +90,50 @@ interface DetectionResult {
 }
 
 async function main() {
-  const audioPath = values.audio || positionals[0];
+  let audioPath = values.audio;
+  const videoId = positionals[0];
 
-  if (!audioPath) {
-    console.error('Error: Provide --audio <file>');
+  // Resolve audio path: either from --audio flag or VIDEO_ID
+  if (!audioPath && !videoId) {
+    console.error('Error: Provide VIDEO_ID or --audio <file>');
     process.exit(1);
   }
 
-  if (!existsSync(audioPath)) {
+  if (!audioPath && videoId) {
+    // Check if audio already exists in any format
+    const extensions = ['m4a', 'webm', 'opus', 'mp3'];
+    for (const ext of extensions) {
+      const candidate = join(AUDIO_DIR, `${videoId}.${ext}`);
+      if (existsSync(candidate)) {
+        audioPath = candidate;
+        if (!values.json) {
+          console.log(`Found existing audio: ${audioPath}`);
+        }
+        break;
+      }
+    }
+
+    // Download if not found
+    if (!audioPath) {
+      if (!values.json) {
+        console.log(`Downloading audio for ${videoId}...`);
+      }
+      audioPath = await downloadYouTubeAudio(videoId, {
+        outputDir: AUDIO_DIR,
+        onProgress: values.verbose ? (p) => {
+          process.stdout.write(`\r  ${p.percent.toFixed(1)}% at ${p.speed} ETA ${p.eta}`);
+        } : undefined,
+      });
+      if (!values.json && values.verbose) {
+        console.log(''); // newline after progress
+      }
+      if (!values.json) {
+        console.log(`Downloaded: ${audioPath}`);
+      }
+    }
+  }
+
+  if (!existsSync(audioPath!)) {
     console.error(`Error: File not found: ${audioPath}`);
     process.exit(1);
   }
@@ -112,16 +155,18 @@ async function main() {
   };
 
   const scanInterval = parseInt(values['scan-interval'] || '30', 10);
-  const skipMinutes = parseInt(values['skip-minutes'] || '10', 10);
+  const skipMinutes = parseInt(values['skip-minutes'] || '0', 10);
   const volumeThreshold = parseFloat(values['volume-threshold'] || '-20');
   const minGap = parseInt(values['min-gap'] || '30', 10);
   const gapPadding = parseInt(values['gap-padding'] || '5', 10);
 
-  const audioName = basename(audioPath).replace(/\.[^.]+$/, '');
+  // TypeScript: audioPath is guaranteed to be string after validation above
+  const resolvedAudioPath = audioPath as string;
+  const audioName = basename(resolvedAudioPath).replace(/\.[^.]+$/, '');
 
   if (!values.json) {
     console.log(`\n🎵 ACRCloud Song Detection`);
-    console.log(`   Audio: ${audioPath}`);
+    console.log(`   Audio: ${resolvedAudioPath}`);
     console.log(`   Scan interval: ${scanInterval}s`);
     console.log(`   Skip first: ${skipMinutes} min`);
     console.log(`   Volume threshold: ${volumeThreshold} dB`);
@@ -129,7 +174,7 @@ async function main() {
   }
 
   // Get audio duration
-  const duration = await getAudioDuration(audioPath);
+  const duration = await getAudioDuration(resolvedAudioPath);
   const totalScans = Math.ceil(duration / scanInterval);
 
   if (!values.json) {
@@ -141,7 +186,7 @@ async function main() {
     console.log(`\n[2/3] Scanning with ACRCloud...`);
   }
 
-  const songs = await detectSongs(audioPath, config, {
+  const songs = await detectSongs(resolvedAudioPath, config, {
     scanInterval,
     skipSeconds: skipMinutes * 60,
     volumeThreshold,
@@ -163,7 +208,7 @@ async function main() {
   const totalGapDuration = gaps.reduce((acc, g) => acc + g.duration, 0);
 
   const result: DetectionResult = {
-    audioFile: audioPath,
+    audioFile: resolvedAudioPath,
     duration,
     songs,
     gaps,

@@ -3,7 +3,7 @@
 
 import { createHmac } from 'crypto';
 import { spawn } from 'child_process';
-import { existsSync, readFileSync, statSync, unlinkSync, mkdirSync } from 'fs';
+import { existsSync, readFileSync, readdirSync, statSync, unlinkSync, mkdirSync } from 'fs';
 import { basename, join } from 'path';
 import { getAudioVolume } from './audio-utils';
 
@@ -11,6 +11,57 @@ import { getAudioVolume } from './audio-utils';
 const DEFAULT_HOST = 'identify-eu-west-1.acrcloud.com';
 const SEGMENT_DURATION = 20; // seconds - ACRCloud recommends 10-20s
 const TEMP_DIR = 'data/acrcloud-temp';
+const SONG_DETECTION_DIR = 'data/song-detection';
+
+// Song cache for known songs (built from previous detections)
+interface SongCacheEntry {
+  durationSeconds: number;
+  timesDetected: number;
+}
+
+type SongCache = Map<string, SongCacheEntry>;
+
+/**
+ * Build song cache from existing detection files
+ */
+export function loadSongCache(): SongCache {
+  const cache: SongCache = new Map();
+
+  if (!existsSync(SONG_DETECTION_DIR)) {
+    return cache;
+  }
+
+  const files = readdirSync(SONG_DETECTION_DIR).filter(f => f.endsWith('.json'));
+
+  for (const file of files) {
+    try {
+      const data = JSON.parse(readFileSync(join(SONG_DETECTION_DIR, file), 'utf-8'));
+      for (const song of data.songs || []) {
+        const key = normalizeSongKey(song.title, song.artists);
+        const duration = song.endTime - song.startTime;
+
+        const existing = cache.get(key);
+        if (!existing || duration > existing.durationSeconds) {
+          cache.set(key, {
+            durationSeconds: duration,
+            timesDetected: (existing?.timesDetected || 0) + 1,
+          });
+        }
+      }
+    } catch {
+      // Skip invalid files
+    }
+  }
+
+  return cache;
+}
+
+/**
+ * Normalize song key for cache lookup
+ */
+function normalizeSongKey(title: string, artists: string[]): string {
+  return `${title}|${artists.join(',')}`.toLowerCase().trim();
+}
 
 export interface ACRCloudConfig {
   accessKey: string;
@@ -207,6 +258,7 @@ export async function detectSongs(
     skipSeconds?: number;      // skip first N seconds (intro music) (default: 0)
     volumeThreshold?: number;  // minimum volume in dB to query ACRCloud (default: -20)
     minSongGap?: number;       // minimum gap to consider songs separate (default: 60)
+    useCache?: boolean;        // use song cache to skip known songs (default: true)
     verbose?: boolean;
     onProgress?: (current: number, total: number) => void;
   } = {}
@@ -215,6 +267,10 @@ export async function detectSongs(
   const skipSeconds = options.skipSeconds || 0;
   const volumeThreshold = options.volumeThreshold ?? -20;
   const minSongGap = options.minSongGap || 60;
+  const useCache = options.useCache !== false;
+
+  // Load song cache from previous detections
+  const songCache = useCache ? loadSongCache() : new Map();
 
   // Get audio duration
   const duration = await getAudioDuration(audioPath);
@@ -228,6 +284,9 @@ export async function detectSongs(
       console.log(`Skipping first ${formatTime(skipSeconds)} (intro)`);
     }
     console.log(`Volume threshold: ${volumeThreshold} dB (quieter = background music, skip)`);
+    if (useCache && songCache.size > 0) {
+      console.log(`Song cache: ${songCache.size} known songs`);
+    }
   }
 
   const detections: Array<{
@@ -239,16 +298,19 @@ export async function detectSongs(
   const spinnerFrames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
   let frameIndex = 0;
   let skippedLowVolume = 0;
+  let skippedCached = 0;
   let apiCalls = 0;
 
-  for (let i = 0; i < totalScans; i++) {
-    const startTime = effectiveStart + (i * scanInterval);
+  let currentTime = effectiveStart;
+
+  while (currentTime < duration) {
+    const i = Math.floor((currentTime - effectiveStart) / scanInterval);
 
     // Progress update
     if (!options.verbose) {
-      const percent = Math.round(((i + 1) / totalScans) * 100);
+      const percent = Math.round((currentTime / duration) * 100);
       const spinner = spinnerFrames[frameIndex % spinnerFrames.length];
-      process.stdout.write(`\r  ${spinner} Scanning... ${percent}% (${formatTime(startTime)}) [${apiCalls} API calls]`);
+      process.stdout.write(`\r  ${spinner} Scanning... ${percent}% (${formatTime(currentTime)}) [${apiCalls} API calls]`);
       frameIndex++;
     }
 
@@ -256,19 +318,20 @@ export async function detectSongs(
 
     try {
       // Check volume BEFORE calling ACRCloud (save API calls on background music)
-      const volumeInfo = await getAudioVolume(audioPath, startTime, SEGMENT_DURATION);
+      const volumeInfo = await getAudioVolume(audioPath, currentTime, SEGMENT_DURATION);
 
       if (volumeInfo.meanVolume < volumeThreshold) {
         // Too quiet - likely background music, skip ACRCloud
         skippedLowVolume++;
         if (options.verbose) {
-          console.log(`  ${formatTime(startTime)} ⏭️  Skip (${volumeInfo.meanVolume.toFixed(1)} dB < ${volumeThreshold} dB)`);
+          console.log(`  ${formatTime(currentTime)} ⏭️  Skip (${volumeInfo.meanVolume.toFixed(1)} dB < ${volumeThreshold} dB)`);
         }
+        currentTime += scanInterval;
         continue;
       }
 
       // Extract segment
-      const segmentPath = await extractSegment(audioPath, startTime, SEGMENT_DURATION);
+      const segmentPath = await extractSegment(audioPath, currentTime, SEGMENT_DURATION);
 
       // Identify
       apiCalls++;
@@ -278,25 +341,59 @@ export async function detectSongs(
       try { unlinkSync(segmentPath); } catch {}
 
       if (result.match) {
-        if (options.verbose) {
-          console.log(`  ${formatTime(startTime)} 🎵 ${result.match.title} - ${result.match.artists.join(', ')} (${volumeInfo.meanVolume.toFixed(1)} dB)`);
+        const cacheKey = normalizeSongKey(result.match.title, result.match.artists);
+        const cached = songCache.get(cacheKey);
+
+        // Determine song duration
+        let songDuration: number;
+        if (cached) {
+          // Use cached duration (more accurate from previous full detection)
+          songDuration = cached.durationSeconds;
+          skippedCached++;
+          if (options.verbose) {
+            console.log(`  ${formatTime(currentTime)} 🎵 ${result.match.title} - ${result.match.artists.join(', ')} [CACHED: ${Math.round(songDuration)}s]`);
+          }
+        } else {
+          // Use ACRCloud duration or estimate
+          songDuration = result.match.durationMs
+            ? result.match.durationMs / 1000
+            : scanInterval * 2;
+          if (options.verbose) {
+            console.log(`  ${formatTime(currentTime)} 🎵 ${result.match.title} - ${result.match.artists.join(', ')} (${volumeInfo.meanVolume.toFixed(1)} dB)`);
+          }
         }
+
         detections.push({
-          time: startTime,
+          time: currentTime,
           match: result.match,
         });
+
+        // Skip ahead by remaining song duration
+        const playOffset = result.match.playOffsetMs / 1000;
+        const remainingDuration = songDuration - playOffset;
+        const skipAhead = Math.max(scanInterval, remainingDuration - 10); // Leave 10s buffer
+
+        currentTime += skipAhead;
+        continue;
       } else if (options.verbose) {
-        console.log(`  ${formatTime(startTime)} 🔇 No match (${result.status.msg})`);
+        console.log(`  ${formatTime(currentTime)} 🔇 No match (${result.status.msg})`);
       }
     } catch (error) {
       if (options.verbose) {
-        console.log(`  ${formatTime(startTime)} ❌ Error: ${error}`);
+        console.log(`  ${formatTime(currentTime)} ❌ Error: ${error}`);
       }
     }
+
+    currentTime += scanInterval;
   }
 
-  if (options.verbose && skippedLowVolume > 0) {
-    console.log(`\nSkipped ${skippedLowVolume} low-volume segments (background music)`);
+  if (options.verbose) {
+    if (skippedLowVolume > 0) {
+      console.log(`\nSkipped ${skippedLowVolume} low-volume segments (background music)`);
+    }
+    if (skippedCached > 0) {
+      console.log(`Used cache for ${skippedCached} known songs`);
+    }
     console.log(`ACRCloud API calls: ${apiCalls}`);
   }
 

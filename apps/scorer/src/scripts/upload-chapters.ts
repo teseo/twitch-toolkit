@@ -9,6 +9,13 @@ import { parseArgs } from 'util';
 import { getYouTubeAuthClient, getVideoDetails, updateVideo } from '@toolkit/api';
 import type { DetectedSong } from '../services/acrcloud';
 
+/**
+ * Remove accents from string (YouTube tags don't allow accented characters)
+ */
+function removeAccents(str: string): string {
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
   options: {
@@ -435,8 +442,8 @@ function generateSEOTags(songs: UniqueSong[]): string[] {
     tags.add(`${song.title} cover`);
   }
 
-  // Convert to array and limit to 500 chars total (YouTube limit)
-  const tagArray = [...tags];
+  // Convert to array, remove accents, and limit to 500 chars total (YouTube limit)
+  const tagArray = [...tags].map(t => removeAccents(t));
   let totalLength = 0;
   const result: string[] = [];
 
