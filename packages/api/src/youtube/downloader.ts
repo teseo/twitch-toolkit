@@ -19,16 +19,23 @@ export async function downloadYouTubeAudio(
     mkdirSync(outputDir, { recursive: true });
   }
 
-  const outputPath = `${outputDir}/${videoId}.m4a`;
+  // Check for existing file (any audio format)
+  const extensions = ['m4a', 'webm', 'opus', 'mp3'];
+  for (const ext of extensions) {
+    const existing = `${outputDir}/${videoId}.${ext}`;
+    if (!options.force && existsSync(existing)) {
+      return existing;
+    }
+  }
+
+  const outputTemplate = `${outputDir}/${videoId}.%(ext)s`;
   const url = `https://youtube.com/watch?v=${videoId}`;
 
   return new Promise((resolve, reject) => {
+    // Download best audio without conversion (saves ~2min)
     const args = [
-      '-f', 'bestaudio[ext=m4a]/bestaudio',
-      '--extract-audio',
-      '--audio-format', 'm4a',
-      '--audio-quality', '0',
-      '-o', outputPath,
+      '-f', 'bestaudio',
+      '-o', outputTemplate,
       url,
     ];
 
@@ -56,7 +63,15 @@ export async function downloadYouTubeAudio(
 
     proc.on('close', (code) => {
       if (code === 0) {
-        resolve(outputPath);
+        // Find the downloaded file
+        for (const ext of extensions) {
+          const path = `${outputDir}/${videoId}.${ext}`;
+          if (existsSync(path)) {
+            resolve(path);
+            return;
+          }
+        }
+        reject(new Error('Downloaded file not found'));
       } else {
         reject(new Error(`yt-dlp failed with code ${code}: ${stderr}`));
       }

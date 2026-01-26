@@ -1,22 +1,36 @@
 #!/usr/bin/env bun
 // Main CLI: Score highlights from transcript
 
+import { loadRootEnv } from '@toolkit/shared';
+loadRootEnv();
+
 import { parseArgs } from 'util';
+import { existsSync } from 'fs';
 import { scoreHighlights, readHighlights } from '../services/highlight-scorer';
 import { readTranscript, transcribeAudio } from '../services/transcriber';
 import { getLocalVideoInfo, createLocalSourceMetadata, createYouTubeSourceMetadata } from '../services/local-video';
 import { downloadYouTubeAudio } from '@toolkit/api';
 import type { ProviderName } from '@toolkit/llm';
 
+function findAudioFile(videoId: string, dir = 'data/audio'): string | null {
+  const extensions = ['m4a', 'webm', 'opus', 'mp3'];
+  for (const ext of extensions) {
+    const path = `${dir}/${videoId}.${ext}`;
+    if (existsSync(path)) return path;
+  }
+  return null;
+}
+
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
   options: {
+    id: { type: 'string', short: 'i' },
     local: { type: 'string', short: 'l' },
     'chunk-minutes': { type: 'string', default: '2' },
     'min-score': { type: 'string', default: '7' },
     'skip-minutes': { type: 'string', default: '0' },
     force: { type: 'boolean', short: 'f', default: false },
-    provider: { type: 'string', short: 'p', default: 'ollama' },
+    provider: { type: 'string', short: 'p', default: 'deepseek' },
     'detect-lyrics': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
@@ -26,9 +40,11 @@ const { values, positionals } = parseArgs({
 if (values.help) {
   console.log(`
 Usage: bun run score <videoId> [options]
+       bun run score --id <videoId> [options]
        bun run score --local <path> [options]
 
 Options:
+  --id, -i <videoId>      Video ID (use this for IDs starting with -)
   --local, -l <path>      Local video/audio file
   --chunk-minutes <n>     Chunk size in minutes (default: 2)
   --min-score <n>         Minimum score to include (default: 7)
@@ -60,20 +76,21 @@ async function main() {
       console.log('Transcribing audio...');
       transcript = await transcribeAudio(audioPath, videoId);
     }
-  } else if (positionals[0]) {
+  } else if (values.id || positionals[0]) {
     // YouTube video
-    videoId = positionals[0];
-    audioPath = `data/audio/${videoId}.m4a`;
+    videoId = values.id || positionals[0];
 
     console.log(`Processing YouTube video: ${videoId}`);
 
     // Download if needed
-    const { existsSync } = await import('fs');
-    if (!existsSync(audioPath)) {
+    let existingAudio = findAudioFile(videoId);
+    if (!existingAudio) {
       console.log('Downloading audio...');
-      await downloadYouTubeAudio(videoId, {
+      audioPath = await downloadYouTubeAudio(videoId, {
         onProgress: (p) => console.log(`  ${p.percent.toFixed(1)}% at ${p.speed}`),
       });
+    } else {
+      audioPath = existingAudio;
     }
 
     // Transcribe if needed

@@ -12,6 +12,7 @@ export interface TranscribeOptions {
   fluidAudioPath?: string;
   outputDir?: string;
   force?: boolean;
+  verbose?: boolean;
 }
 
 /**
@@ -69,9 +70,26 @@ export async function transcribeAudio(
     const proc = spawn('swift', args);
 
     let stderr = '';
+    const startTime = Date.now();
+    const spinnerFrames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+    let frameIndex = 0;
+
+    // Progress indicator
+    const progressInterval = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const mins = Math.floor(elapsed / 60);
+      const secs = elapsed % 60;
+      const timeStr = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+      const spinner = spinnerFrames[frameIndex % spinnerFrames.length];
+      process.stdout.write(`\r  ${spinner} Processing... ${timeStr}`);
+      frameIndex++;
+    }, 100);
 
     proc.stdout.on('data', (data: Buffer) => {
-      console.log(data.toString().trim());
+      if (options.verbose) {
+        process.stdout.write('\r' + ' '.repeat(30) + '\r');
+        console.log(data.toString().trim());
+      }
     });
 
     proc.stderr.on('data', (data: Buffer) => {
@@ -79,6 +97,11 @@ export async function transcribeAudio(
     });
 
     proc.on('close', (code) => {
+      clearInterval(progressInterval);
+      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+      process.stdout.write('\r' + ' '.repeat(30) + '\r');
+      console.log(`  ✓ Completed in ${elapsed}s`);
+
       if (code === 0) {
         const result = readTranscript(videoId, outputDir);
         if (result) {
@@ -91,6 +114,9 @@ export async function transcribeAudio(
       }
     });
 
-    proc.on('error', reject);
+    proc.on('error', (err) => {
+      clearInterval(progressInterval);
+      reject(err);
+    });
   });
 }

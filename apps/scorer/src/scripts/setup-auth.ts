@@ -1,6 +1,9 @@
 #!/usr/bin/env bun
 // CLI: Setup YouTube OAuth
 
+import { loadRootEnv } from '@toolkit/shared';
+loadRootEnv();
+
 import { runYouTubeAuthFlow } from '@toolkit/api';
 
 async function main() {
