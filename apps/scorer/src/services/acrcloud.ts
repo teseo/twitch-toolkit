@@ -106,6 +106,7 @@ export interface DetectedSong {
   artists: string[];
   confidence: number;
   playOffset: number; // how far into the song we detected
+  isUnknown?: boolean; // true if music detected but not recognized
 }
 
 export interface SongGap {
@@ -292,6 +293,7 @@ export async function detectSongs(
   const detections: Array<{
     time: number;
     match: ACRCloudMatch;
+    isUnknown?: boolean;
   }> = [];
 
   // Progress indicator
@@ -375,8 +377,21 @@ export async function detectSongs(
 
         currentTime += skipAhead;
         continue;
-      } else if (options.verbose) {
-        console.log(`  ${formatTime(currentTime)} 🔇 No match (${result.status.msg})`);
+      } else {
+        // No match but volume is high = unknown/unpublished song
+        if (options.verbose) {
+          console.log(`  ${formatTime(currentTime)} ❓ Unknown song (music detected but not recognized)`);
+        }
+        detections.push({
+          time: currentTime,
+          match: {
+            title: 'Canción desconocida',
+            artists: ['Desconocido'],
+            score: 0,
+            playOffsetMs: 0,
+          },
+          isUnknown: true,
+        });
       }
     } catch (error) {
       if (options.verbose) {
@@ -412,7 +427,7 @@ export async function detectSongs(
  * Merge consecutive detections of the same song into single entries
  */
 function mergeSongDetections(
-  detections: Array<{ time: number; match: ACRCloudMatch }>,
+  detections: Array<{ time: number; match: ACRCloudMatch; isUnknown?: boolean }>,
   scanInterval: number,
   minSongGap: number
 ): DetectedSong[] {
@@ -459,6 +474,7 @@ function mergeSongDetections(
         artists: detection.match.artists,
         confidence: detection.match.score,
         playOffset: playOffset,
+        isUnknown: detection.isUnknown,
       };
     }
   }
