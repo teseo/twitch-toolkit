@@ -11,7 +11,10 @@
   "scripts": {
     "typecheck": "bun run --filter '*' typecheck",
     "build": "bun run --filter '*' build",
-    "test": "bun test"
+    "test": "bun test",
+    "detect-speech": "bun run --filter @apps/scorer detect-speech --",
+    "score": "bun run --filter @apps/scorer score --",
+    "transcribe": "bun run --filter @apps/scorer transcribe --"
   },
   "devDependencies": {
     "@types/bun": "latest",
