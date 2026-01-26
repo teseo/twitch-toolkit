@@ -34,6 +34,8 @@ export interface AudioFingerprintResult extends SearchResult {
  */
 export interface SearchOptions {
   limit?: number;
+  /** @deprecated Use limit instead */
+  count?: number;
 }
 
 /**

@@ -19,7 +19,7 @@ export class BraveSearch implements SearchProvider<SearchResult> {
    * Search the web
    */
   async search(query: string, options: SearchOptions = {}): Promise<SearchResult[]> {
-    const limit = options.limit || 5;
+    const limit = options.limit ?? options.count ?? 5;
 
     const response = await fetch(
       `${BRAVE_API_BASE}?q=${encodeURIComponent(query)}&count=${limit}`,

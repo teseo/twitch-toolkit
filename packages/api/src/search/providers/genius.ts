@@ -35,7 +35,7 @@ export class GeniusSearch implements SearchProvider<LyricsResult> {
    * Search for songs by lyrics
    */
   async search(query: string, options: SearchOptions = {}): Promise<LyricsResult[]> {
-    const limit = options.limit || 5;
+    const limit = options.limit ?? options.count ?? 5;
 
     const response = await fetch(
       `${GENIUS_API_BASE}/search?q=${encodeURIComponent(query)}`,
