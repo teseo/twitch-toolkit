@@ -304,12 +304,13 @@ function generateSEODescription(songs: UniqueSong[], chapters: string, duration:
   // MIDDLE CONTENT - order: canciones, artistas, instrumentos, call to action, keywords SEO
   const middleSections: string[][] = [];
 
-  // 1. Song list with clickable timestamp links
+  // 1. Song list with clickable chapters (timestamps MUST start at line beginning for YouTube)
   const songListSection = [
     '═══════════════════════════════════════════════════════════════',
-    '🎵 CANCIONES EN ESTE DIRECTO:',
+    '🎵 CANCIONES EN ESTE DIRECTO (clica para ir a cada canción):',
     '═══════════════════════════════════════════════════════════════',
     '',
+    '0:00 Inicio',
     ...songs.map(song => {
       const secs = Math.floor(song.startTime);
       const h = Math.floor(secs / 3600);
@@ -318,7 +319,7 @@ function generateSEODescription(songs: UniqueSong[], chapters: string, duration:
       const timestamp = h > 0
         ? `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
         : `${m}:${s.toString().padStart(2, '0')}`;
-      return `• ${timestamp} ${song.title} - ${song.artist}`;
+      return `${timestamp} ${song.title} - ${song.artist}`;
     }),
     '',
   ];
