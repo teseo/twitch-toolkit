@@ -278,11 +278,64 @@ await withRetry(() => flakeyApiCall(), {
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) 1.0+
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) - YouTube downloads
-- [ffmpeg](https://ffmpeg.org) - Video processing
-- [whisper.cpp](https://github.com/ggerganov/whisper.cpp) - Transcription (whisper-cli)
-- LLM: [Ollama](https://ollama.ai) (local) or API key (DeepSeek recommended)
+#### System Dependencies
+
+| Tool | Purpose | Required |
+|------|---------|----------|
+| [Bun](https://bun.sh) | JavaScript runtime | ✅ |
+| [FFmpeg](https://ffmpeg.org) | Audio/video processing | ✅ |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | YouTube downloads | ✅ |
+| [whisper-cli](https://github.com/ggerganov/whisper.cpp) | Speech-to-text transcription | ✅ |
+| [Python 3.11+](https://python.org) | Required for Demucs | ✅ |
+
+#### macOS Installation (Homebrew)
+
+```bash
+# Install Homebrew if not installed
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# Install system dependencies
+brew install bun ffmpeg yt-dlp python@3.11
+
+# Install whisper.cpp (whisper-cli)
+brew install whisper-cpp
+
+# Or build from source for better performance:
+git clone https://github.com/ggerganov/whisper.cpp
+cd whisper.cpp
+make
+cp main /usr/local/bin/whisper-cli
+
+# Download a Whisper model (required)
+# Models: tiny, base, small, medium, large
+whisper-cli --download-model base
+```
+
+#### Python Dependencies (Demucs)
+
+[Demucs](https://github.com/facebookresearch/demucs) is used for vocal/music separation. Set it up in a virtual environment:
+
+```bash
+# Create virtual environment in project
+python3.11 -m venv data/demucs-venv
+
+# Install Demucs
+data/demucs-venv/bin/pip install demucs
+
+# Verify installation
+data/demucs-venv/bin/demucs --help
+```
+
+#### External Services & API Keys
+
+| Service | Purpose | Required |
+|---------|---------|----------|
+| [ACRCloud](https://console.acrcloud.com) | Music recognition | ✅ For song detection |
+| [DeepSeek](https://platform.deepseek.com) / [OpenAI](https://platform.openai.com) / [Ollama](https://ollama.ai) | LLM for analysis | ✅ One provider needed |
+| [Twitch Developer](https://dev.twitch.tv/console/apps) | Bot integration | ✅ For bot app |
+| [Google Cloud Console](https://console.cloud.google.com) | YouTube API | ✅ For chapter upload |
+| [Brave Search](https://brave.com/search/api/) | Web search in bot | Optional |
+| Discord Webhook | Notifications | Optional |
 
 ### Install
 
@@ -383,14 +436,26 @@ cd apps/bot && bun run dev
 
 ---
 
+## Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feat/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feat/amazing-feature`)
+5. Open a Pull Request
+
 ## License
 
-MIT - Do whatever you want.
+[MIT](LICENSE) - Use it, modify it, share it. Attribution required.
 
 ---
 
 <div align="center">
 
 **Built for streamers who'd rather stream than edit.**
+
+[Report Bug](https://github.com/teseo/twitch-toolkit/issues) · [Request Feature](https://github.com/teseo/twitch-toolkit/issues)
 
 </div>
