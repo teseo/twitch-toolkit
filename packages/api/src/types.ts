@@ -32,6 +32,7 @@ export interface DownloadProgress {
 export interface DownloadOptions {
   onProgress?: (progress: DownloadProgress) => void;
   outputDir?: string;
+  force?: boolean;
 }
 
 /**

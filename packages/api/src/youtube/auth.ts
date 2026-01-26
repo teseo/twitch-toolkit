@@ -7,7 +7,10 @@ import { dirname } from 'path';
 
 type OAuth2Client = Auth.OAuth2Client;
 
-const SCOPES = ['https://www.googleapis.com/auth/youtube.readonly'];
+const SCOPES = [
+  'https://www.googleapis.com/auth/youtube.readonly',
+  'https://www.googleapis.com/auth/youtube.force-ssl',  // For updating video metadata
+];
 const DEFAULT_CONFIG_DIR = 'config';
 const SECRETS_FILE = 'client_secrets.json';
 const TOKENS_FILE = 'tokens.json';
