@@ -7,7 +7,10 @@
     "typecheck": "tsc --noEmit",
     "score": "bun run src/scripts/score-highlights.ts",
     "transcribe": "bun run src/scripts/transcribe.ts",
-    "detect-lyrics": "bun run src/scripts/detect-lyrics.ts",
+    "detect-speech": "bun run src/scripts/detect-speech.ts",
+    "detect-songs": "bun run src/scripts/detect-songs.ts",
+    "detect-songs-acrcloud": "bun run src/scripts/detect-songs-acrcloud.ts",
+    "upload-chapters": "bun run src/scripts/upload-chapters.ts",
     "extract-clips": "bun run src/scripts/extract-clips.ts",
     "setup-auth": "bun run src/scripts/setup-auth.ts",
     "list-videos": "bun run src/scripts/list-videos.ts"

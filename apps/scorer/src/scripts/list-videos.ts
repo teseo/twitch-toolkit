@@ -1,6 +1,9 @@
 #!/usr/bin/env bun
 // CLI: List YouTube videos
 
+import { loadRootEnv } from '@toolkit/shared';
+loadRootEnv();
+
 import { parseArgs } from 'util';
 import { getYouTubeAuthClient, listYouTubeVideos } from '@toolkit/api';
 
