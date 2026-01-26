@@ -12,9 +12,12 @@
 [![DeepSeek](https://img.shields.io/badge/LLM-DeepSeek-4f46e5)](https://deepseek.com)
 [![Ollama](https://img.shields.io/badge/LLM-Ollama-000000?logo=ollama)](https://ollama.ai)
 [![OpenAI](https://img.shields.io/badge/LLM-OpenAI-412991?logo=openai&logoColor=white)](https://openai.com)
-[![Whisper](https://img.shields.io/badge/STT-Whisper-74aa9c)](https://github.com/openai/whisper)
+[![Whisper](https://img.shields.io/badge/STT-Whisper-74aa9c)](https://github.com/ggerganov/whisper.cpp)
+[![ACRCloud](https://img.shields.io/badge/Music-ACRCloud-00d4aa)](https://acrcloud.com)
+[![Genius](https://img.shields.io/badge/Lyrics-Genius-ffff64)](https://genius.com)
 
 [![FFmpeg](https://img.shields.io/badge/Video-FFmpeg-007808?logo=ffmpeg&logoColor=white)](https://ffmpeg.org)
+[![Demucs](https://img.shields.io/badge/Audio-Demucs-ff6b6b)](https://github.com/facebookresearch/demucs)
 [![yt--dlp](https://img.shields.io/badge/Download-yt--dlp-ff0000)](https://github.com/yt-dlp/yt-dlp)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -32,6 +35,7 @@ Meanwhile, you're supposed to:
 - Watch your own stream to find clips
 - Create content for TikTok, Shorts, Reels
 - Keep chat entertained when you're focused on the game
+- Add chapters and SEO to your YouTube uploads
 - Remember inside jokes and community lore
 
 **That's a second job.**
@@ -42,7 +46,7 @@ A toolkit that does the tedious work:
 
 | Tool | What it does |
 |------|-------------|
-| **Scorer** | Watches your VOD, finds the highlights, extracts clips |
+| **Scorer** | Watches your VOD, finds highlights, detects songs, uploads chapters |
 | **Bot** | Your AI sidekick in chat - with YOUR personality |
 | **Social** | Formats clips for every platform *(coming soon)* |
 
@@ -57,9 +61,11 @@ All powered by LLMs that actually understand context, not just audio peaks.
 | Runtime | Bun |
 | Language | TypeScript |
 | LLMs | DeepSeek, Ollama, Groq, OpenAI, OpenRouter |
-| Transcription | FluidAudio (Whisper) |
+| Transcription | Whisper.cpp (whisper-cli) |
+| Music Detection | ACRCloud |
+| Audio Separation | Demucs |
 | Video | yt-dlp + ffmpeg |
-| APIs | Twitch Helix, YouTube Data v3, Brave Search |
+| APIs | Twitch Helix, YouTube Data v3, Brave/Tavily Search |
 
 ---
 
@@ -67,41 +73,72 @@ All powered by LLMs that actually understand context, not just audio peaks.
 
 **Find highlights without watching the whole stream.**
 
-The scorer transcribes your VOD, chunks it into segments, and asks an LLM to rate each one. High-energy moments, funny bits, clutch plays - it finds them all.
+The scorer transcribes your VOD, detects songs, finds talking segments, and rates each one with an LLM. Then uploads chapters and SEO metadata to YouTube automatically.
+
+### Pipeline Overview
+
+```
+VOD → Audio → Song Detection → Speech Segments → Transcription → LLM Scoring → Clips + Chapters
+```
+
+### Commands
 
 ```bash
-# Score a YouTube VOD
+# 1. Detect songs in a VOD (uses ACRCloud)
+bun run detect-songs-acrcloud VIDEO_ID
+
+# 2. Transcribe speech segments (skips music)
+bun run transcribe VIDEO_ID
+
+# 3. Score highlights
 bun run score VIDEO_ID
 
-# Score a local recording
-bun run score --local ~/stream-2024-01-20.mp4
-
-# Extract the top 5 clips
+# 4. Extract top clips
 bun run extract-clips VIDEO_ID --top=5
+
+# 5. Upload chapters + SEO to YouTube
+bun run upload-chapters --video=VIDEO_ID --songs=data/song-detection/VIDEO_ID.json
 ```
 
-### How it works
+### Song Detection (ACRCloud)
 
-```
-VOD → Audio → Transcription → Chunks → LLM Scoring → Ranked Highlights → Clips
-```
-
-1. Downloads audio from YouTube (or uses local file)
-2. Transcribes with Whisper via FluidAudio
-3. Splits into 2-minute chunks with context overlap
-4. LLM rates each chunk (1-10) with reasoning
-5. Merges adjacent high-scoring segments
-6. Extracts clips with ffmpeg
-
-### Lyrics Detection
-
-For music streams - automatically detects when you're playing vs talking:
+Automatically identifies songs playing in your stream:
 
 ```bash
-bun run detect-lyrics VIDEO_ID
+bun run detect-songs-acrcloud VIDEO_ID --skip-minutes=10 --volume-threshold=-20
 ```
 
-Outputs a song log with timestamps, so your highlights are actual commentary, not copyright strikes waiting to happen.
+- **--skip-minutes**: Skip intro music (default: 10)
+- **--volume-threshold**: Skip quiet background music (default: -20 dB)
+- Outputs: song list with timestamps, gaps for transcription
+
+### YouTube SEO Upload
+
+Upload chapters and optimized metadata to your YouTube videos:
+
+```bash
+# Preview without uploading
+bun run upload-chapters --video=VIDEO_ID --songs=data/song-detection/VIDEO_ID.json --dry-run
+
+# Actually upload
+bun run upload-chapters --video=VIDEO_ID --songs=data/song-detection/VIDEO_ID.json
+```
+
+Generates:
+- **Title**: SEO optimized, 100 chars max, popular artists first
+- **Description**: Intro, clickable chapters, instruments, artists, keywords, social links
+- **Tags**: Artist + song combinations, 480 chars max
+
+### How Scoring Works
+
+1. Downloads audio from YouTube (or uses local file)
+2. Detects songs with ACRCloud (skips background music)
+3. Identifies speech gaps for transcription
+4. Transcribes with Whisper.cpp
+5. Splits into 2-minute chunks with context overlap
+6. LLM rates each chunk (1-10) with reasoning
+7. Merges adjacent high-scoring segments
+8. Extracts clips with ffmpeg
 
 ---
 
@@ -193,17 +230,30 @@ const response = await llm.complete(
 
 ### @toolkit/api
 
-Twitch and YouTube integrations.
+Twitch, YouTube, and search integrations.
 
 ```typescript
-import { TwitchApi, downloadYouTubeAudio } from '@toolkit/api';
+import {
+  TwitchApi,
+  downloadYouTubeAudio,
+  getVideoDetails,
+  updateVideo,
+  createSearchProvider
+} from '@toolkit/api';
 
 // Download VOD audio
 await downloadYouTubeAudio('VIDEO_ID', './audio');
 
-// Create a clip
-const api = new TwitchApi({ clientId, accessToken });
-const clip = await api.createClip('channel_name');
+// Update YouTube video metadata
+await updateVideo(auth, 'VIDEO_ID', {
+  title: 'New Title',
+  description: 'New description with chapters',
+  tags: ['tag1', 'tag2']
+});
+
+// Search with multiple providers
+const search = createSearchProvider('brave', { apiKey });
+const results = await search.search('query');
 ```
 
 ### @toolkit/shared
@@ -211,9 +261,10 @@ const clip = await api.createClip('channel_name');
 Common utilities.
 
 ```typescript
-import { formatTime, withRetry } from '@toolkit/shared';
+import { formatTime, parseDuration, withRetry } from '@toolkit/shared';
 
-formatTime(3661);  // "01:01:01"
+formatTime(3661);       // "01:01:01"
+parseDuration('PT1H5M'); // "1:05:00"
 
 await withRetry(() => flakeyApiCall(), {
   maxRetries: 3,
@@ -230,12 +281,13 @@ await withRetry(() => flakeyApiCall(), {
 - [Bun](https://bun.sh) 1.0+
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) - YouTube downloads
 - [ffmpeg](https://ffmpeg.org) - Video processing
-- LLM: [Ollama](https://ollama.ai) (local) or API key (DeepSeek recommended - cheap & good)
+- [whisper.cpp](https://github.com/ggerganov/whisper.cpp) - Transcription (whisper-cli)
+- LLM: [Ollama](https://ollama.ai) (local) or API key (DeepSeek recommended)
 
 ### Install
 
 ```bash
-git clone https://github.com/your/twitch-toolkit
+git clone https://github.com/teseo/twitch-toolkit
 cd twitch-toolkit
 bun install
 ```
@@ -252,6 +304,11 @@ Edit `.env`:
 LLM_PROVIDER=deepseek
 DEEPSEEK_API_KEY=sk-xxx
 
+# ACRCloud (for song detection)
+ACRCLOUD_ACCESS_KEY=xxx
+ACRCLOUD_SECRET_KEY=xxx
+ACRCLOUD_HOST=identify-eu-west-1.acrcloud.com
+
 # Required for bot
 TWITCH_CLIENT_ID=xxx
 TWITCH_CLIENT_SECRET=xxx
@@ -266,7 +323,7 @@ DISCORD_WEBHOOK_URL=xxx  # Clip notifications
 ### Authenticate
 
 ```bash
-# YouTube (for scorer)
+# YouTube (for scorer - needed for chapters upload)
 cd apps/scorer && bun run setup-auth
 
 # Twitch (for bot)
@@ -276,10 +333,15 @@ cd apps/bot && bun run auth
 ### Run
 
 ```bash
-# Score a VOD
+# Full pipeline: detect songs → transcribe → score → extract
+cd apps/scorer
+bun run detect-songs-acrcloud VIDEO_ID
+bun run transcribe VIDEO_ID
 bun run score VIDEO_ID
+bun run extract-clips VIDEO_ID --top=5
+bun run upload-chapters --video=VIDEO_ID --songs=data/song-detection/VIDEO_ID.json
 
-# Start the bot
+# Or start the bot
 cd apps/bot && bun run start
 ```
 
@@ -290,14 +352,18 @@ cd apps/bot && bun run start
 ```
 twitch-toolkit/
 ├── apps/
-│   ├── scorer/        # VOD analysis & clip extraction
-│   ├── bot/           # Twitch chat bot
-│   └── socialmedia/   # Coming soon
+│   ├── scorer/           # VOD analysis & clip extraction
+│   │   ├── src/
+│   │   │   ├── scripts/  # CLI commands
+│   │   │   └── services/ # ACRCloud, Whisper, YouTube SEO
+│   │   └── tests/        # Unit tests
+│   ├── bot/              # Twitch chat bot
+│   └── socialmedia/      # Coming soon
 ├── packages/
-│   ├── llm/           # LLM providers
-│   ├── api/           # Platform APIs
-│   └── shared/        # Common utilities
-└── .env               # Your secrets
+│   ├── llm/              # LLM providers
+│   ├── api/              # Platform APIs (Twitch, YouTube, Search)
+│   └── shared/           # Common utilities
+└── .env                  # Your secrets
 ```
 
 ---
