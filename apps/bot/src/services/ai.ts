@@ -175,7 +175,7 @@ IMPORTANTE:
       .map((r, i) => {
         const domain = this.capitalizeFirst(this.extractDomain(r.url));
         const safeTitle = sanitizeUserInput(r.title, 100);
-        const safeDesc = sanitizeUserInput(r.description, 200);
+        const safeDesc = sanitizeUserInput(r.description || '', 200);
         return `${i + 1}. [${domain}] ${safeTitle}: ${safeDesc}`;
       })
       .join('\n');

@@ -1,17 +1,17 @@
-// Brave Search API integration
+// Brave Search API provider
 
-import type { SearchResult, SearchOptions } from '../types';
+import type { SearchProvider, SearchResult, SearchOptions, ProviderConfig } from '../types';
 
 const BRAVE_API_BASE = 'https://api.search.brave.com/res/v1/web/search';
 
-export interface BraveSearchConfig {
-  apiKey: string;
-}
-
-export class BraveSearch {
+/**
+ * Brave Search provider
+ */
+export class BraveSearch implements SearchProvider<SearchResult> {
+  readonly name = 'brave';
   private apiKey: string;
 
-  constructor(config: BraveSearchConfig) {
+  constructor(config: ProviderConfig) {
     this.apiKey = config.apiKey;
   }
 
@@ -19,10 +19,10 @@ export class BraveSearch {
    * Search the web
    */
   async search(query: string, options: SearchOptions = {}): Promise<SearchResult[]> {
-    const count = options.count || 5;
+    const limit = options.limit ?? options.count ?? 5;
 
     const response = await fetch(
-      `${BRAVE_API_BASE}?q=${encodeURIComponent(query)}&count=${count}`,
+      `${BRAVE_API_BASE}?q=${encodeURIComponent(query)}&count=${limit}`,
       {
         headers: {
           'Accept': 'application/json',
