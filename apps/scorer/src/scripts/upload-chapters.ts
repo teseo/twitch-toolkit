@@ -119,31 +119,46 @@ function pickBestName(existing: string, candidate: string): string {
 }
 
 function getUniqueSongs(songs: DetectedSong[]): UniqueSong[] {
-  // Map normalized key -> best version of the song
-  const songMap = new Map<string, UniqueSong>();
-
+  // Keep all songs, but deduplicate overlapping detections (within 60s of each other)
   const sorted = [...songs].sort((a, b) => a.startTime - b.startTime);
+  const result: UniqueSong[] = [];
+
+  // Track best name for each normalized key
+  const bestNames = new Map<string, { title: string; artist: string }>();
+  for (const song of sorted) {
+    const artist = song.artists[0] || 'Unknown';
+    const normalizedKey = `${normalizeForComparison(song.title)}|${normalizeForComparison(artist)}`;
+    const existing = bestNames.get(normalizedKey);
+    if (existing) {
+      existing.title = pickBestName(existing.title, song.title);
+      existing.artist = pickBestName(existing.artist, artist);
+    } else {
+      bestNames.set(normalizedKey, { title: song.title, artist });
+    }
+  }
 
   for (const song of sorted) {
     const artist = song.artists[0] || 'Unknown';
     const normalizedKey = `${normalizeForComparison(song.title)}|${normalizeForComparison(artist)}`;
+    const best = bestNames.get(normalizedKey)!;
 
-    if (songMap.has(normalizedKey)) {
-      // Update with better names if found
-      const existing = songMap.get(normalizedKey)!;
-      existing.title = pickBestName(existing.title, song.title);
-      existing.artist = pickBestName(existing.artist, artist);
-    } else {
-      songMap.set(normalizedKey, {
-        title: song.title,
-        artist: artist,
+    // Check if this is a duplicate detection (same song within 3 min)
+    const isDuplicate = result.some(r =>
+      normalizeForComparison(r.title) === normalizeForComparison(song.title) &&
+      normalizeForComparison(r.artist) === normalizeForComparison(artist) &&
+      Math.abs(r.startTime - song.startTime) < 180
+    );
+
+    if (!isDuplicate) {
+      result.push({
+        title: best.title,
+        artist: best.artist,
         startTime: song.startTime,
       });
     }
   }
 
-  // Return in order of first appearance
-  return [...songMap.values()].sort((a, b) => a.startTime - b.startTime);
+  return result;
 }
 
 function generateChapters(songs: UniqueSong[]): string {

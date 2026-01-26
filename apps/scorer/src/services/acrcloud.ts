@@ -266,7 +266,7 @@ export async function detectSongs(
 ): Promise<DetectedSong[]> {
   const scanInterval = options.scanInterval || 30;
   const skipSeconds = options.skipSeconds || 0;
-  const volumeThreshold = options.volumeThreshold ?? -25;
+  const volumeThreshold = options.volumeThreshold ?? -23;
   const minSongGap = options.minSongGap || 30; // 30s to avoid merging different songs
   const useCache = options.useCache !== false;
 

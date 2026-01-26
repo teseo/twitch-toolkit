@@ -27,7 +27,7 @@ const { values, positionals } = parseArgs({
     audio: { type: 'string', short: 'a' },
     'scan-interval': { type: 'string', default: '30' },
     'skip-minutes': { type: 'string', default: '0' },
-    'volume-threshold': { type: 'string', default: '-25' },
+    'volume-threshold': { type: 'string', default: '-23' },
     'min-gap': { type: 'string', default: '30' },
     'gap-padding': { type: 'string', default: '5' },
     output: { type: 'string', short: 'o' },
@@ -53,7 +53,7 @@ Options:
   --audio, -a <path>       Audio file to analyze (alternative to VIDEO_ID)
   --scan-interval <secs>   Seconds between ACRCloud samples (default: 30)
   --skip-minutes <mins>    Skip first N minutes (intro music) (default: 0)
-  --volume-threshold <dB>  Min volume to query ACRCloud (default: -25)
+  --volume-threshold <dB>  Min volume to query ACRCloud (default: -23)
                            Lower = quieter. Background music is usually < -25dB
   --min-gap <secs>         Minimum gap duration to report (default: 30)
   --gap-padding <secs>     Padding around songs in seconds (default: 5)
@@ -156,7 +156,7 @@ async function main() {
 
   const scanInterval = parseInt(values['scan-interval'] || '30', 10);
   const skipMinutes = parseInt(values['skip-minutes'] || '0', 10);
-  const volumeThreshold = parseFloat(values['volume-threshold'] || '-25');
+  const volumeThreshold = parseFloat(values['volume-threshold'] || '-23');
   const minGap = parseInt(values['min-gap'] || '30', 10);
   const gapPadding = parseInt(values['gap-padding'] || '5', 10);
 
