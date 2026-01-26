@@ -346,20 +346,22 @@ export async function detectSongs(
         const cacheKey = normalizeSongKey(result.match.title, result.match.artists);
         const cached = songCache.get(cacheKey);
 
-        // Determine song duration
+        // Determine song duration - prefer ACRCloud duration, cap cached duration
+        const acrcloudDuration = result.match.durationMs
+          ? result.match.durationMs / 1000
+          : scanInterval * 2;
+
         let songDuration: number;
         if (cached) {
-          // Use cached duration (more accurate from previous full detection)
-          songDuration = cached.durationSeconds;
+          // Use minimum of cached and ACRCloud duration to avoid skipping songs
+          // (cached duration might be from a longer playback in a different stream)
+          songDuration = Math.min(cached.durationSeconds, acrcloudDuration);
           skippedCached++;
           if (options.verbose) {
             console.log(`  ${formatTime(currentTime)} 🎵 ${result.match.title} - ${result.match.artists.join(', ')} [CACHED: ${Math.round(songDuration)}s]`);
           }
         } else {
-          // Use ACRCloud duration or estimate
-          songDuration = result.match.durationMs
-            ? result.match.durationMs / 1000
-            : scanInterval * 2;
+          songDuration = acrcloudDuration;
           if (options.verbose) {
             console.log(`  ${formatTime(currentTime)} 🎵 ${result.match.title} - ${result.match.artists.join(', ')} (${volumeInfo.meanVolume.toFixed(1)} dB)`);
           }
@@ -377,21 +379,10 @@ export async function detectSongs(
 
         currentTime += skipAhead;
         continue;
-      } else {
-        // No match but volume is high = unknown/unpublished song
-        if (options.verbose) {
-          console.log(`  ${formatTime(currentTime)} ❓ Unknown song (music detected but not recognized)`);
-        }
-        detections.push({
-          time: currentTime,
-          match: {
-            title: 'Canción desconocida',
-            artists: ['Desconocido'],
-            score: 0,
-            playOffsetMs: 0,
-          },
-          isUnknown: true,
-        });
+      } else if (options.verbose) {
+        // No match - could be speech, game audio, applause, or unrecognized music
+        // Don't treat as music to avoid losing speech from transcripts
+        console.log(`  ${formatTime(currentTime)} 🔇 No match (${result.status.msg})`);
       }
     } catch (error) {
       if (options.verbose) {
