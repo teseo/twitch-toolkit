@@ -1,18 +1,65 @@
-// Audio transcription using FluidAudio (Whisper)
+// Audio transcription using FluidAudio or Whisper.cpp
 
-import { spawn } from 'child_process';
-import { existsSync, readFileSync, mkdirSync } from 'fs';
+import { spawn, spawnSync } from 'child_process';
+import { existsSync, readFileSync, mkdirSync, writeFileSync, unlinkSync } from 'fs';
 import { expandHome } from '@toolkit/shared';
 import type { TranscriptResult } from '@toolkit/shared';
+import { transcribeWithWhisper } from './whisper-transcriber';
 
 const DEFAULT_FLUIDAUDIO_PATH = '~/FluidAudio';
 const TRANSCRIPTS_DIR = 'data/transcripts';
+const TEMP_DIR = 'data/temp';
+
+export type TranscriberBackend = 'fluidaudio' | 'whisper';
 
 export interface TranscribeOptions {
+  backend?: TranscriberBackend;
   fluidAudioPath?: string;
+  whisperModel?: string;
   outputDir?: string;
   force?: boolean;
   verbose?: boolean;
+}
+
+/**
+ * Convert audio to 16kHz mono WAV (optimal for Whisper/FluidAudio)
+ */
+async function convertTo16kMono(inputPath: string, outputPath: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const args = [
+      '-i', inputPath,
+      '-ar', '16000',
+      '-ac', '1',
+      '-acodec', 'pcm_s16le',
+      '-y',
+      outputPath,
+    ];
+
+    const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let stderr = '';
+
+    proc.stderr.on('data', (data: Buffer) => {
+      stderr += data.toString();
+    });
+
+    proc.on('close', (code) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`ffmpeg failed: ${stderr.slice(-200)}`));
+      }
+    });
+
+    proc.on('error', reject);
+  });
+}
+
+/**
+ * Check if audio needs conversion (not already 16kHz mono WAV)
+ */
+function needsConversion(audioPath: string): boolean {
+  // Always convert unless it's already a -16k.wav file
+  return !audioPath.endsWith('-16k.wav');
 }
 
 /**
@@ -47,15 +94,57 @@ export async function transcribeAudio(
   // Check existing
   if (!options.force && existsSync(outputPath)) {
     const existing = readTranscript(videoId, outputDir);
-    if (existing) return existing;
+    if (existing) {
+      console.log(`Using cached transcript: ${outputPath}`);
+      return existing;
+    }
   }
 
-  // Ensure output directory exists
+  // Ensure directories exist
   if (!existsSync(outputDir)) {
     mkdirSync(outputDir, { recursive: true });
   }
+  if (!existsSync(TEMP_DIR)) {
+    mkdirSync(TEMP_DIR, { recursive: true });
+  }
+
+  // Convert to 16kHz mono if needed
+  let processPath = audioPath;
+  let tempFile: string | null = null;
+
+  if (needsConversion(audioPath)) {
+    tempFile = `${TEMP_DIR}/${videoId}-16k.wav`;
+    console.log(`Converting to 16kHz mono...`);
+    await convertTo16kMono(audioPath, tempFile);
+    processPath = tempFile;
+    console.log(`  ✓ Converted`);
+  }
 
   // Run FluidAudio
+  try {
+    const result = await runFluidAudio(processPath, outputPath, fluidAudioPath, options.verbose);
+
+    // Cleanup temp file
+    if (tempFile && existsSync(tempFile)) {
+      unlinkSync(tempFile);
+    }
+
+    return result;
+  } catch (error) {
+    // Cleanup temp file on error too
+    if (tempFile && existsSync(tempFile)) {
+      unlinkSync(tempFile);
+    }
+    throw error;
+  }
+}
+
+async function runFluidAudio(
+  audioPath: string,
+  outputPath: string,
+  fluidAudioPath: string,
+  verbose?: boolean
+): Promise<TranscriptResult> {
   return new Promise((resolve, reject) => {
     const args = [
       'run',
@@ -86,7 +175,7 @@ export async function transcribeAudio(
     }, 100);
 
     proc.stdout.on('data', (data: Buffer) => {
-      if (options.verbose) {
+      if (verbose) {
         process.stdout.write('\r' + ' '.repeat(30) + '\r');
         console.log(data.toString().trim());
       }
@@ -103,6 +192,8 @@ export async function transcribeAudio(
       console.log(`  ✓ Completed in ${elapsed}s`);
 
       if (code === 0) {
+        const outputDir = outputPath.substring(0, outputPath.lastIndexOf('/'));
+        const videoId = outputPath.split('/').pop()?.replace('.json', '') || '';
         const result = readTranscript(videoId, outputDir);
         if (result) {
           resolve(result);

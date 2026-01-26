@@ -50,7 +50,7 @@ Options:
   --min-score <n>         Minimum score to include (default: 7)
   --skip-minutes <n>      Skip first N minutes (default: 0)
   --force, -f             Regenerate even if exists
-  --provider, -p <name>   LLM provider: ollama, deepseek (default: ollama)
+  --provider, -p <name>   LLM provider: ollama, deepseek (default: deepseek)
   --detect-lyrics         Enable lyrics detection
   --help, -h              Show this help
 `);
