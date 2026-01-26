@@ -64,3 +64,19 @@ export interface TwitchClip {
   url: string;
   editUrl: string;
 }
+
+/**
+ * Search result from Brave Search
+ */
+export interface SearchResult {
+  title: string;
+  url: string;
+  description: string;
+}
+
+/**
+ * Search options
+ */
+export interface SearchOptions {
+  count?: number;
+}

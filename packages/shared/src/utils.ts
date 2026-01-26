@@ -1,6 +1,8 @@
 // General utilities
 
 import { createHash } from 'crypto';
+import { existsSync } from 'fs';
+import { dirname, join, resolve } from 'path';
 
 /**
  * Generate SHA256 hash of a string (first 16 chars)
@@ -130,4 +132,38 @@ export async function withRetry<T>(
   }
 
   throw lastError;
+}
+
+/**
+ * Find monorepo root by looking for package.json with workspaces
+ */
+function findMonorepoRoot(startDir: string = process.cwd()): string {
+  let dir = resolve(startDir);
+  while (dir !== dirname(dir)) {
+    const pkgPath = join(dir, 'package.json');
+    if (existsSync(pkgPath)) {
+      try {
+        const pkg = require(pkgPath);
+        if (pkg.workspaces) {
+          return dir;
+        }
+      } catch {
+        // Continue searching
+      }
+    }
+    dir = dirname(dir);
+  }
+  return process.cwd();
+}
+
+/**
+ * Load .env file from monorepo root
+ */
+export function loadRootEnv(): void {
+  const root = findMonorepoRoot();
+  const envPath = join(root, '.env');
+  if (existsSync(envPath)) {
+    const { config } = require('dotenv');
+    config({ path: envPath });
+  }
 }

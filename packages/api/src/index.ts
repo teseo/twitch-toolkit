@@ -7,4 +7,4 @@ export * from './youtube/downloader';
 export * from './twitch/auth';
 export * from './twitch/api';
 export * from './twitch/chat';
-export * from './search';
+export * from './search/brave';
