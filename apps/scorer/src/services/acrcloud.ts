@@ -267,7 +267,7 @@ export async function detectSongs(
   const scanInterval = options.scanInterval || 30;
   const skipSeconds = options.skipSeconds || 0;
   const volumeThreshold = options.volumeThreshold ?? -20;
-  const minSongGap = options.minSongGap || 60;
+  const minSongGap = options.minSongGap || 30; // 30s to avoid merging different songs
   const useCache = options.useCache !== false;
 
   // Load song cache from previous detections
