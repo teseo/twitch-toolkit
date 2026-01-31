@@ -338,6 +338,10 @@ function startComplimentTimer(tmiClient: tmi.Client, channel: string): void {
 
     const targetLang = getUserLang(target);
     const compliment = aiService.getRandomCompliment(targetLang);
+    if (!compliment) {
+      console.log('[COMPLIMENT] Skipped - no compliments configured');
+      return;
+    }
     const message = `@${target} ${compliment}`;
     tmiClient.say(channel, message);
     console.log(`[COMPLIMENT] ${message}`);
@@ -612,9 +616,9 @@ async function main() {
       lastBotResponseGlobal = now;
 
       const userLang = getUserLang(username);
-      const response = aiService.getQuickFact(userLang).slice(0, CHAR_LIMITS.response);
+      const response = aiService.getQuickFact(userLang) || aiService.getFallback(userLang);
       log(userstate.username || '', '!cuentamealgomanolito', response, { action: 'fact' });
-      client.say(channel, `@${userstate.username} ${response}`);
+      client.say(channel, `@${userstate.username} ${response.slice(0, CHAR_LIMITS.response)}`);
       return;
     }
 

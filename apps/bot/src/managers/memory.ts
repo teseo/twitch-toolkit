@@ -31,15 +31,27 @@ export class MemoryManager {
   }
 
   /**
-   * Normalizes community config for backwards compatibility
-   * Handles legacy 'reina' key by mapping it to 'queen'
+   * Normalizes community config with sensible defaults
+   * Ensures all required properties exist to prevent runtime errors
    */
   private normalizeCommunity(community: Community): Community {
-    const raw = community as Community & { reina?: string[] };
-    if (raw.reina && !raw.queen) {
-      return { ...community, queen: raw.reina };
-    }
-    return community;
+    const defaults: Community = {
+      queen: [],
+      mods: [],
+      vips: [],
+      subs: [],
+      gifters: {},
+      bots: [],
+    };
+    const c = community ?? {};
+    return {
+      queen: Array.isArray(c.queen) ? c.queen : defaults.queen,
+      mods: Array.isArray(c.mods) ? c.mods : defaults.mods,
+      vips: Array.isArray(c.vips) ? c.vips : defaults.vips,
+      subs: Array.isArray(c.subs) ? c.subs : defaults.subs,
+      gifters: c.gifters && typeof c.gifters === 'object' && !Array.isArray(c.gifters) ? c.gifters : defaults.gifters,
+      bots: Array.isArray(c.bots) ? c.bots : defaults.bots,
+    };
   }
 
   /**

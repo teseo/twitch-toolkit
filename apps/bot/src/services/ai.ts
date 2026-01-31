@@ -67,23 +67,28 @@ export class AIService {
   }
 
   private loadLiterales(): Literales {
+    const defaults: Literales = {
+      system_prompt: { es: '', en: '', af: '' },
+      idiomas: { es: 'spanish', en: 'english', af: 'afrikaans' },
+      mensajes_bot: { es: {}, en: {}, af: {} },
+      fallback_ia: { es: 'Oops, my brain froze. Ask later.', en: 'Mate, my brain crashed. Ask later.', af: 'Eish boet, ek het gecrash. Vra later.' },
+      compliments: { es: [], en: [], af: [] },
+      facts: { es: [], en: [], af: [] },
+    };
+
     try {
-      const raw = JSON.parse(fs.readFileSync(LITERALES_PATH, 'utf-8'));
-      // Backwards compatibility: map legacy 'piropos' to 'compliments'
-      if (raw.piropos && !raw.compliments) {
-        raw.compliments = raw.piropos;
-      }
-      return raw;
+      const raw = JSON.parse(fs.readFileSync(LITERALES_PATH, 'utf-8')) ?? {};
+      return {
+        system_prompt: { ...defaults.system_prompt, ...(raw.system_prompt ?? {}) },
+        idiomas: raw.idiomas ?? defaults.idiomas,
+        mensajes_bot: { ...defaults.mensajes_bot, ...(raw.mensajes_bot ?? {}) },
+        fallback_ia: { ...defaults.fallback_ia, ...(raw.fallback_ia ?? {}) },
+        compliments: { ...defaults.compliments, ...(raw.compliments ?? {}) },
+        facts: { ...defaults.facts, ...(raw.facts ?? {}) },
+      };
     } catch (err) {
       console.error('Error loading literales.json:', err);
-      return {
-        system_prompt: { es: '', en: '', af: '' },
-        idiomas: { es: 'spanish', en: 'english', af: 'afrikaans' },
-        mensajes_bot: { es: {}, en: {}, af: {} },
-        fallback_ia: { es: 'Oops, my brain froze. Ask later.', en: 'Mate, my brain crashed. Ask later.', af: 'Eish boet, ek het gecrash. Vra later.' },
-        compliments: { es: [], en: [], af: [] },
-        facts: { es: [], en: [], af: [] },
-      };
+      return defaults;
     }
   }
 
@@ -269,19 +274,19 @@ INSTRUCTIONS:
   }
 
   /**
-   * Gets a random fun fact
+   * Gets a random fun fact. Returns null if no facts are configured.
    */
-  getQuickFact(lang: SupportedLanguage = 'es'): string {
-    const facts = this.literales.facts[lang] || this.literales.facts.es;
-    return facts[Math.floor(Math.random() * facts.length)];
+  getQuickFact(lang: SupportedLanguage = 'es'): string | null {
+    const facts = this.literales.facts[lang] || this.literales.facts.es || [];
+    return facts.length > 0 ? facts[Math.floor(Math.random() * facts.length)] : null;
   }
 
   /**
-   * Gets a random compliment
+   * Gets a random compliment. Returns null if no compliments are configured.
    */
-  getRandomCompliment(lang: SupportedLanguage = 'es'): string {
-    const compliments = this.literales.compliments[lang] || this.literales.compliments.es;
-    return compliments[Math.floor(Math.random() * compliments.length)];
+  getRandomCompliment(lang: SupportedLanguage = 'es'): string | null {
+    const compliments = this.literales.compliments[lang] || this.literales.compliments.es || [];
+    return compliments.length > 0 ? compliments[Math.floor(Math.random() * compliments.length)] : null;
   }
 
   /**
