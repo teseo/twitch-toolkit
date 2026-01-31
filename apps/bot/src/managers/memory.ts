@@ -1,4 +1,4 @@
-// MemoryManager copiado de clipeador
+// MemoryManager - User memory and context management
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { resolve, dirname } from 'path';
 import type {
@@ -14,24 +14,36 @@ import { INTERVALS } from '../config/constants';
 import { sanitizeUserInput } from '../utils/helpers';
 
 const BOT_DIR = resolve(import.meta.dir, '../..');
-const CONTEXTO_PATH = resolve(BOT_DIR, 'context/CHANNEL.md');
+const CONTEXT_PATH = resolve(BOT_DIR, 'context/CHANNEL.md');
 const MEMORY_PATH = resolve(BOT_DIR, 'data/memory.json');
 
 export class MemoryManager {
   private memory: MemoryData;
-  private contexto: string = '';
+  private context: string = '';
   private community: Community;
   private emotes: Emotes;
 
   constructor(community: Community, emotes: Emotes) {
-    this.community = community;
+    this.community = this.normalizeCommunity(community);
     this.emotes = emotes;
     this.memory = this.loadMemory();
     this.loadContext();
   }
 
   /**
-   * Carga la memoria desde archivo
+   * Normalizes community config for backwards compatibility
+   * Handles legacy 'reina' key by mapping it to 'queen'
+   */
+  private normalizeCommunity(community: Community): Community {
+    const raw = community as Community & { reina?: string[] };
+    if (raw.reina && !raw.queen) {
+      return { ...community, queen: raw.reina };
+    }
+    return community;
+  }
+
+  /**
+   * Loads memory from file
    */
   private loadMemory(): MemoryData {
     try {
@@ -53,7 +65,7 @@ export class MemoryManager {
         return initial;
       }
       const loaded = JSON.parse(readFileSync(MEMORY_PATH, 'utf8'));
-      // Migrar estructura antigua si falta watchStreaks
+      // Migrate old structure if watchStreaks is missing
       if (!loaded.watchStreaks) {
         loaded.watchStreaks = {};
       }
@@ -65,7 +77,7 @@ export class MemoryManager {
       }
       return loaded;
     } catch (err) {
-      console.error('Error cargando memoria:', err);
+      console.error('Error loading memory:', err);
       return {
         users: {},
         watchStreaks: {},
@@ -75,7 +87,7 @@ export class MemoryManager {
   }
 
   /**
-   * Guarda la memoria a archivo
+   * Saves memory to file
    */
   save(): void {
     try {
@@ -85,44 +97,44 @@ export class MemoryManager {
       }
       writeFileSync(MEMORY_PATH, JSON.stringify(this.memory, null, 2));
     } catch (err) {
-      console.error('Error guardando memoria:', err);
+      console.error('Error saving memory:', err);
     }
   }
 
   /**
-   * Carga el contexto del canal
+   * Loads channel context
    */
   loadContext(): string {
     try {
       // Try custom first, then example
-      const customPath = CONTEXTO_PATH;
+      const customPath = CONTEXT_PATH;
       const examplePath = resolve(BOT_DIR, 'context/CHANNEL.example.md');
       const path = existsSync(customPath) ? customPath : examplePath;
 
       if (existsSync(path)) {
-        this.contexto = readFileSync(path, 'utf8');
+        this.context = readFileSync(path, 'utf8');
       }
-      return this.contexto;
+      return this.context;
     } catch (err) {
-      console.error('Error cargando CHANNEL.md:', err);
+      console.error('Error loading CHANNEL.md:', err);
       return '';
     }
   }
 
   /**
-   * Obtiene el contexto actual
+   * Gets current context
    */
   getContext(): string {
-    return this.contexto;
+    return this.context;
   }
 
   /**
-   * Detecta el rol de un usuario
+   * Detects user role
    */
   detectRole(username: string): UserRole {
     const user = username.toLowerCase();
     if (this.community.bots.includes(user)) return 'BOT 🤖';
-    if (this.community.reina.includes(user)) return 'REINA 👸';
+    if (this.community.queen.includes(user)) return 'QUEEN 👸';
     if (this.community.mods.includes(user)) return 'MOD 🛡️';
     if (this.community.vips.includes(user)) return 'VIP 👑';
     if (this.community.subs.includes(user)) return 'SUB ⭐';
@@ -130,7 +142,7 @@ export class MemoryManager {
   }
 
   /**
-   * Obtiene info de gifter
+   * Gets gifter info
    */
   getGifterInfo(username: string): number {
     const user = username.toLowerCase();
@@ -138,7 +150,7 @@ export class MemoryManager {
   }
 
   /**
-   * Obtiene un emote aleatorio de una categoría
+   * Gets a random emote from a category
    */
   getEmote(category: EmoteCategory = 'happy'): string {
     const emoteList = this.emotes[category] || this.emotes.happy;
@@ -147,7 +159,7 @@ export class MemoryManager {
   }
 
   /**
-   * Obtiene la memoria de un usuario
+   * Gets user memory
    */
   getMemory(username: string): UserMemory | null {
     const user = username.toLowerCase();
@@ -155,7 +167,7 @@ export class MemoryManager {
   }
 
   /**
-   * Actualiza la memoria de un usuario
+   * Updates user memory
    */
   updateMemory(username: string, topic: string): void {
     const user = username.toLowerCase();
@@ -177,11 +189,11 @@ export class MemoryManager {
     this.memory.users[user].interactionCount++;
     this.memory.stats.totalInteractions++;
     this.save();
-    console.log('🧠 Memoria actualizada:', username, sanitizedTopic);
+    console.log('🧠 Memory updated:', username, sanitizedTopic);
   }
 
   /**
-   * Obtiene el watch streak de un usuario
+   * Gets user watch streak
    */
   getWatchStreak(username: string): WatchStreak | null {
     const user = username.toLowerCase();
@@ -189,7 +201,7 @@ export class MemoryManager {
   }
 
   /**
-   * Actualiza el watch streak de un usuario
+   * Updates user watch streak
    */
   updateWatchStreak(username: string, streak: number): void {
     const user = username.toLowerCase();
@@ -200,11 +212,11 @@ export class MemoryManager {
       maxStreak: Math.max(streak, current?.maxStreak || 0),
     };
     this.save();
-    console.log('🔥 Watch Streak guardado:', username, streak);
+    console.log('🔥 Watch Streak saved:', username, streak);
   }
 
   /**
-   * Incrementa el contador de búsquedas
+   * Increments search counter
    */
   incrementSearches(): void {
     this.memory.stats.totalSearches++;
@@ -212,7 +224,7 @@ export class MemoryManager {
   }
 
   /**
-   * Limpia memorias antiguas (>30 min)
+   * Cleans old memories (>30 min)
    */
   cleanOldMemories(): number {
     const now = Date.now();
@@ -228,28 +240,28 @@ export class MemoryManager {
 
     if (cleaned > 0) {
       this.save();
-      console.log('🧹 Memorias limpiadas:', cleaned);
+      console.log('🧹 Memories cleaned:', cleaned);
     }
 
     return cleaned;
   }
 
   /**
-   * Obtiene las estadísticas
+   * Gets statistics
    */
   getStats(): typeof this.memory.stats {
     return this.memory.stats;
   }
 
   /**
-   * Obtiene la comunidad configurada
+   * Gets configured community
    */
   getCommunity(): Community {
     return this.community;
   }
 
   /**
-   * Obtiene los emotes configurados
+   * Gets configured emotes
    */
   getEmotes(): Emotes {
     return this.emotes;

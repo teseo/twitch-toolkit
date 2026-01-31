@@ -1,4 +1,4 @@
-// StreamSummaryManager copiado de clipeador, adaptado a @toolkit/llm
+// StreamSummaryManager - Stream event tracking and summary generation
 import { createProvider, type LLMProvider, type ProviderName } from '@toolkit/llm';
 import type {
   StreamEvent,
@@ -33,7 +33,7 @@ export class StreamSummaryManager {
   }
 
   /**
-   * Registra un evento del stream
+   * Tracks a stream event
    */
   trackEvent(
     type: StreamEventType,
@@ -49,74 +49,74 @@ export class StreamSummaryManager {
     this.events.push(event);
     this.activeUsers.add(username.toLowerCase());
 
-    console.log(`📊 Evento trackeado: ${type} por ${username}`);
+    console.log(`📊 Event tracked: ${type} by ${username}`);
   }
 
   /**
-   * Registra un clip creado
+   * Tracks a clip creation
    */
   trackClip(username: string, clipUrl: string, title?: string, duration?: number): void {
     this.trackEvent('clip', username, { clipUrl, title, duration });
   }
 
   /**
-   * Registra una suscripcion
+   * Tracks a subscription
    */
   trackSub(username: string, months?: number, tier?: string): void {
     this.trackEvent('sub', username, { months, tier });
   }
 
   /**
-   * Registra una resuscripcion
+   * Tracks a resubscription
    */
   trackResub(username: string, months: number): void {
     this.trackEvent('resub', username, { months });
   }
 
   /**
-   * Registra un sub regalado
+   * Tracks a gifted sub
    */
   trackSubGift(gifter: string, recipient: string): void {
     this.trackEvent('subgift', gifter, { recipient });
   }
 
   /**
-   * Registra subs misteriosos
+   * Tracks mystery gift subs
    */
   trackMysteryGift(gifter: string, count: number): void {
     this.trackEvent('mysterygift', gifter, { count });
   }
 
   /**
-   * Registra una raid
+   * Tracks a raid
    */
   trackRaid(raider: string, viewers: number): void {
     this.trackEvent('raid', raider, { viewers });
   }
 
   /**
-   * Registra bits
+   * Tracks bits
    */
   trackBits(username: string, amount: number): void {
     this.trackEvent('bits', username, { amount });
   }
 
   /**
-   * Registra una busqueda
+   * Tracks a search
    */
   trackSearch(username: string, query: string): void {
     this.trackEvent('search', username, { query });
   }
 
   /**
-   * Registra uso de un comando
+   * Tracks command usage
    */
   trackCommand(username: string, command: string): void {
     this.trackEvent('command', username, { command });
   }
 
   /**
-   * Obtiene eventos desde la ultima generacion de resumen
+   * Gets events since last summary generation
    */
   private getRecentEvents(): StreamEvent[] {
     const lastSummaryDate = new Date(this.lastSummaryTime).toISOString();
@@ -124,10 +124,10 @@ export class StreamSummaryManager {
   }
 
   /**
-   * Formatea eventos para el prompt del LLM
+   * Formats events for LLM prompt
    */
   private formatEventsForPrompt(events: StreamEvent[]): string {
-    if (events.length === 0) return 'No hubo eventos significativos en este periodo.';
+    if (events.length === 0) return 'No significant events in this period.';
 
     const grouped: Record<string, StreamEvent[]> = {};
     for (const event of events) {
@@ -140,30 +140,30 @@ export class StreamSummaryManager {
     if (grouped.clip) {
       lines.push(`CLIPS (${grouped.clip.length}):`);
       for (const e of grouped.clip) {
-        lines.push(`  - ${e.username} creo clip: "${e.data.title || 'Sin titulo'}"`);
+        lines.push(`  - ${e.username} created clip: "${e.data.title || 'Untitled'}"`);
       }
     }
 
     if (grouped.sub || grouped.resub) {
       const subs = [...(grouped.sub || []), ...(grouped.resub || [])];
-      lines.push(`SUSCRIPCIONES (${subs.length}):`);
+      lines.push(`SUBSCRIPTIONS (${subs.length}):`);
       for (const e of subs) {
         if (e.type === 'resub') {
-          lines.push(`  - ${e.username} (resub ${e.data.months} meses)`);
+          lines.push(`  - ${e.username} (resub ${e.data.months} months)`);
         } else {
-          lines.push(`  - ${e.username} (nuevo sub)`);
+          lines.push(`  - ${e.username} (new sub)`);
         }
       }
     }
 
     if (grouped.subgift || grouped.mysterygift) {
       const gifts = [...(grouped.subgift || []), ...(grouped.mysterygift || [])];
-      lines.push(`SUBS REGALADOS:`);
+      lines.push(`GIFTED SUBS:`);
       for (const e of gifts) {
         if (e.type === 'mysterygift') {
-          lines.push(`  - ${e.username} regalo ${e.data.count} subs`);
+          lines.push(`  - ${e.username} gifted ${e.data.count} subs`);
         } else {
-          lines.push(`  - ${e.username} regalo sub a ${e.data.recipient}`);
+          lines.push(`  - ${e.username} gifted sub to ${e.data.recipient}`);
         }
       }
     }
@@ -171,39 +171,39 @@ export class StreamSummaryManager {
     if (grouped.raid) {
       lines.push(`RAIDS (${grouped.raid.length}):`);
       for (const e of grouped.raid) {
-        lines.push(`  - ${e.username} con ${e.data.viewers} viewers`);
+        lines.push(`  - ${e.username} with ${e.data.viewers} viewers`);
       }
     }
 
     if (grouped.bits) {
       const totalBits = grouped.bits.reduce((sum, e) => sum + (Number(e.data.amount) || 0), 0);
-      lines.push(`BITS: ${totalBits} bits de ${grouped.bits.length} usuarios`);
+      lines.push(`BITS: ${totalBits} bits from ${grouped.bits.length} users`);
     }
 
     if (grouped.search) {
-      lines.push(`BUSQUEDAS (${grouped.search.length}):`);
+      lines.push(`SEARCHES (${grouped.search.length}):`);
       const topSearches = grouped.search.slice(0, 5);
       for (const e of topSearches) {
         lines.push(`  - ${e.username}: "${e.data.query}"`);
       }
       if (grouped.search.length > 5) {
-        lines.push(`  ... y ${grouped.search.length - 5} mas`);
+        lines.push(`  ... and ${grouped.search.length - 5} more`);
       }
     }
 
-    lines.push(`\nUSUARIOS ACTIVOS: ${this.activeUsers.size}`);
+    lines.push(`\nACTIVE USERS: ${this.activeUsers.size}`);
 
     return lines.join('\n');
   }
 
   /**
-   * Genera un mini-resumen del periodo actual
+   * Generates a mini-summary for the current period
    */
   async generateMiniSummary(lang: SupportedLanguage = 'es'): Promise<string | null> {
     const recentEvents = this.getRecentEvents();
 
     if (recentEvents.length === 0) {
-      console.log('📊 No hay eventos nuevos para resumir');
+      console.log('📊 No new events to summarize');
       return null;
     }
 
@@ -212,15 +212,15 @@ export class StreamSummaryManager {
     const eventsText = this.formatEventsForPrompt(recentEvents);
 
     const langPrompts: Record<SupportedLanguage, string> = {
-      es: 'Genera un resumen MUY BREVE (2-3 frases) de lo que paso en este periodo del stream. Usa tono casual y divertido estilo andaluz.',
+      es: 'Generate a VERY BRIEF summary (2-3 sentences) of what happened during this stream period. Use casual, fun Andalusian Spanish tone.',
       en: 'Generate a VERY BRIEF summary (2-3 sentences) of what happened during this stream period. Use casual, fun tone.',
-      af: 'Genereer \'n BAIE KORT opsomming (2-3 sinne) van wat tydens hierdie stroom periode gebeur het. Gebruik \'n gemaklike, pret toon.',
+      af: 'Generate a VERY BRIEF summary (2-3 sentences) of what happened during this stream period. Use casual, fun Afrikaans tone.',
     };
 
-    const systemPrompt = `Eres un asistente que resume eventos de streams de Twitch. ${langPrompts[lang]}`;
+    const systemPrompt = `You are an assistant that summarizes Twitch stream events. ${langPrompts[lang]}`;
 
     try {
-      const userPrompt = `EVENTOS DEL PERIODO:\n${eventsText}`;
+      const userPrompt = `PERIOD EVENTS:\n${eventsText}`;
       const summary = await this.llm.complete(userPrompt, systemPrompt);
 
       if (summary) {
@@ -232,21 +232,21 @@ export class StreamSummaryManager {
         });
 
         this.lastSummaryTime = Date.now();
-        console.log(`📝 Mini-resumen generado (${recentEvents.length} eventos)`);
+        console.log(`📝 Mini-summary generated (${recentEvents.length} events)`);
       }
 
       return summary;
     } catch (error) {
-      console.error('Error generando mini-resumen:', (error as Error).message);
+      console.error('Error generating mini-summary:', (error as Error).message);
       return null;
     }
   }
 
   /**
-   * Genera el resumen final combinando todos los mini-resumenes
+   * Generates the final summary combining all mini-summaries
    */
   async generateFinalSummary(lang: SupportedLanguage = 'es'): Promise<string> {
-    // Primero generar resumen del periodo actual si hay eventos
+    // First generate summary for current period if there are events
     const pendingEvents = this.getRecentEvents();
     if (pendingEvents.length > 0) {
       await this.generateMiniSummary(lang);
@@ -254,9 +254,9 @@ export class StreamSummaryManager {
 
     if (this.miniSummaries.length === 0) {
       const noDataMsgs: Record<SupportedLanguage, string> = {
-        es: 'Illo, no tengo na que resumir. El stream ha estado tranquilito.',
+        es: 'Nothing to summarize. Stream has been quiet.',
         en: 'Mate, nothing to summarize. Stream\'s been quiet.',
-        af: 'Boet, niks om op te som nie. Die stroom was stil.',
+        af: 'Boet, nothing to summarize. Stream has been quiet.',
       };
       return noDataMsgs[lang];
     }
@@ -265,41 +265,41 @@ export class StreamSummaryManager {
     const totalEvents = this.events.length;
 
     const summariesText = this.miniSummaries
-      .map((s, i) => `[Periodo ${i + 1}] ${s.summary}`)
+      .map((s, i) => `[Period ${i + 1}] ${s.summary}`)
       .join('\n\n');
 
     const langPrompts: Record<SupportedLanguage, string> = {
-      es: `Combina estos mini-resumenes en UN SOLO resumen final del stream.
-Manten el tono andaluz divertido. Maximo 400 caracteres.
-Incluye los momentos mas destacados y menciona usuarios importantes.`,
+      es: `Combine these mini-summaries into ONE final stream summary.
+Keep a fun, casual Andalusian Spanish tone. Maximum 400 characters.
+Include the highlights and mention important users.`,
       en: `Combine these mini-summaries into ONE final stream summary.
 Keep a fun, casual tone. Maximum 400 characters.
 Include the highlights and mention important users.`,
-      af: `Kombineer hierdie mini-opsommings in EEN finale stroom opsomming.
-Hou 'n pret, gemaklike toon. Maksimum 400 karakters.
-Sluit die hoogtepunte in en noem belangrike gebruikers.`,
+      af: `Combine these mini-summaries into ONE final stream summary.
+Keep a fun, casual Afrikaans tone. Maximum 400 characters.
+Include the highlights and mention important users.`,
     };
 
     const systemPrompt = langPrompts[lang];
 
     try {
-      const userPrompt = `DURACION DEL STREAM: ${streamDuration}
-TOTAL DE EVENTOS: ${totalEvents}
-USUARIOS ACTIVOS: ${this.activeUsers.size}
+      const userPrompt = `STREAM DURATION: ${streamDuration}
+TOTAL EVENTS: ${totalEvents}
+ACTIVE USERS: ${this.activeUsers.size}
 
-MINI-RESUMENES:
+MINI-SUMMARIES:
 ${summariesText}`;
 
       const response = await this.llm.complete(userPrompt, systemPrompt);
-      return response || 'Error generando resumen final';
+      return response || 'Error generating final summary';
     } catch (error) {
-      console.error('Error generando resumen final:', (error as Error).message);
-      return 'Error generando el resumen. Intentalo de nuevo.';
+      console.error('Error generating final summary:', (error as Error).message);
+      return 'Error generating summary. Please try again.';
     }
   }
 
   /**
-   * Obtiene la duracion del stream en formato legible
+   * Gets stream duration in readable format
    */
   private getStreamDuration(): string {
     const startTime = new Date(this.streamStartedAt).getTime();
@@ -312,36 +312,36 @@ ${summariesText}`;
     if (hours > 0) {
       return `${hours}h ${minutes}m`;
     }
-    return `${minutes} minutos`;
+    return `${minutes} minutes`;
   }
 
   /**
-   * Inicia el timer de resumenes periodicos
+   * Starts the periodic summary timer
    */
   startPeriodicSummaries(lang: SupportedLanguage = 'es'): void {
     if (this.summaryInterval) return;
 
     this.summaryInterval = setInterval(async () => {
-      console.log('⏰ Generando mini-resumen periodico...');
+      console.log('⏰ Generating periodic mini-summary...');
       await this.generateMiniSummary(lang);
     }, INTERVALS.summaryInterval);
 
-    console.log(`📊 Timer de resumenes iniciado (cada ${INTERVALS.summaryInterval / 60000} min)`);
+    console.log(`📊 Summary timer started (every ${INTERVALS.summaryInterval / 60000} min)`);
   }
 
   /**
-   * Detiene el timer de resumenes
+   * Stops the summary timer
    */
   stopPeriodicSummaries(): void {
     if (this.summaryInterval) {
       clearInterval(this.summaryInterval);
       this.summaryInterval = null;
-      console.log('📊 Timer de resumenes detenido');
+      console.log('📊 Summary timer stopped');
     }
   }
 
   /**
-   * Resetea el manager para un nuevo stream
+   * Resets the manager for a new stream
    */
   reset(): void {
     this.stopPeriodicSummaries();
@@ -350,11 +350,11 @@ ${summariesText}`;
     this.activeUsers = new Set();
     this.streamStartedAt = new Date().toISOString();
     this.lastSummaryTime = Date.now();
-    console.log('📊 StreamSummaryManager reseteado');
+    console.log('📊 StreamSummaryManager reset');
   }
 
   /**
-   * Obtiene estadisticas del stream actual
+   * Gets current stream statistics
    */
   getStats(): {
     duration: string;

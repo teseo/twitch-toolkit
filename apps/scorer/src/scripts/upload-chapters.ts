@@ -162,7 +162,7 @@ function getUniqueSongs(songs: DetectedSong[]): UniqueSong[] {
 }
 
 function generateChapters(songs: UniqueSong[]): string {
-  const lines: string[] = ['00:00 Inicio'];
+  const lines: string[] = ['00:00 Start'];
 
   for (const song of songs) {
     const timestamp = formatTimestamp(song.startTime);
@@ -172,14 +172,14 @@ function generateChapters(songs: UniqueSong[]): string {
   return lines.join('\n');
 }
 
-// Most searchable artists (prioritize these in title)
+// Most searchable artists - prioritize these in title (customize for your channel)
 const TOP_ARTISTS = [
   'mecano', 'heroes del silencio', 'izal', 'arde bogota', 'triana',
   'los chunguitos', 'amistades peligrosas', 'el canto del loco', 'jarabe de palo',
   'vetusta morla', 'love of lesbian', 'la oreja de van gogh', 'amaral'
 ];
 
-// Most searchable songs
+// Most searchable songs (customize for your channel)
 const TOP_SONGS = [
   'laika', 'bendecida', 'copacabana', 'africanos en madrid', 'hijo de la luna',
   'entre dos tierras', 'maquillaje', 'la flaca', 'el club de los soñadores'
@@ -329,10 +329,10 @@ function generateSEODescription(songs: UniqueSong[], chapters: string, duration:
   // 1. Song list with clickable chapters (timestamps MUST start at line beginning for YouTube)
   const songListSection = [
     '═══════════════════════════════════════════════════════════════',
-    '🎵 CANCIONES EN ESTE DIRECTO (clica para ir a cada canción):',
+    '🎵 SONGS IN THIS STREAM (click to jump to each song):',
     '═══════════════════════════════════════════════════════════════',
     '',
-    '0:00 Inicio',
+    '0:00 Start',
     ...songs.map(song => {
       const secs = Math.floor(song.startTime);
       const h = Math.floor(secs / 3600);

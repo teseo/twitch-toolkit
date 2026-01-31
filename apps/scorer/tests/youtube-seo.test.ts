@@ -195,7 +195,7 @@ describe("getUniqueArtists", () => {
 });
 
 describe("generateChapters", () => {
-  test("generates chapters with Inicio", () => {
+  test("generates chapters with Start", () => {
     const songs: UniqueSong[] = [
       { title: "Song 1", artist: "Artist 1", startTime: 60 },
       { title: "Song 2", artist: "Artist 2", startTime: 180 },
@@ -203,7 +203,7 @@ describe("generateChapters", () => {
 
     const result = generateChapters(songs);
 
-    expect(result).toContain("00:00 Inicio");
+    expect(result).toContain("00:00 Start");
     expect(result).toContain("1:00 Song 1 - Artist 1");
     expect(result).toContain("3:00 Song 2 - Artist 2");
   });

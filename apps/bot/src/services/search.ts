@@ -17,14 +17,14 @@ export class SearchService {
   }
 
   /**
-   * Verifica si hay API key configurada
+   * Checks if API key is configured
    */
   hasApiKey(): boolean {
     return !!this.apiKey;
   }
 
   /**
-   * Realiza una búsqueda en Brave Search
+   * Performs a search on Brave Search
    */
   async search(query: string): Promise<SearchResult[]> {
     if (!this.apiKey) {
@@ -59,7 +59,7 @@ export class SearchService {
       };
     };
 
-    // Log raw response de Brave
+    // Log raw response from Brave
     console.log('');
     console.log('───────────────────────────────────────────────────────────');
     console.log('📥 RAW BRAVE API RESPONSE');

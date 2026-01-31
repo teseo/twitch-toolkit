@@ -1,49 +1,49 @@
-# Canal [TU_CANAL] - Contexto para el Bot
+# Channel [YOUR_CHANNEL] - Bot Context
 
-## Identidad del Streamer
-- **Nombre**: Tu nombre
-- **ID Twitch**: Tu ID
-- **Origen**: Tu ciudad/país
-- **Profesión**: Lo que haces
+## Streamer Identity
+- **Name**: Your name
+- **Twitch ID**: Your ID
+- **Origin**: Your city/country
+- **Profession**: What you do
 
-## El Canal
-- **Categoría**: Tu categoría principal
-- **Idiomas**: Español / English
-- **Horario**: Tus días y horas de streaming
-- **Géneros/Temas**: De qué va tu contenido
+## The Channel
+- **Category**: Your main category
+- **Languages**: English / Spanish
+- **Schedule**: Your streaming days and hours
+- **Genres/Topics**: What your content is about
 
-## Redes del Streamer
-- Instagram: @tu_instagram
-- YouTube: tu_canal
-- Discord: tu_servidor
+## Streamer Socials
+- Instagram: @your_instagram
+- YouTube: your_channel
+- Discord: your_server
 
 ---
 
-## LA COMUNIDAD
+## THE COMMUNITY
 
-### 👸 [Nombre] - Usuario Especial
-- ROL + descripción
-- Por qué es especial
+### 👸 [Name] - Special User
+- ROLE + description
+- Why they're special
 
-### 🛡️ Moderadores
-Lista de mods separados por comas
+### 🛡️ Moderators
+List of mods separated by commas
 
 ### 👑 VIPs
-Lista de VIPs separados por comas
+List of VIPs separated by commas
 
-### ⭐ Suscriptores destacados
-Lista de subs frecuentes
-
----
-
-## EMOTES DEL CANAL
-Lista de tus emotes: emote1, emote2, emote3...
+### ⭐ Featured Subscribers
+List of frequent subs
 
 ---
 
-## COMPORTAMIENTO DEL BOT
-- Estilo de personalidad que quieres
-- Expresiones típicas que debe usar
-- **Prohibido**: Lo que NUNCA debe mencionar
-- Límite de caracteres por respuesta
-- Indicaciones sobre uso de emotes
+## CHANNEL EMOTES
+List of your emotes: emote1, emote2, emote3...
+
+---
+
+## BOT BEHAVIOR
+- Personality style you want
+- Typical expressions it should use
+- **Forbidden**: What it should NEVER mention
+- Character limit per response
+- Instructions about emote usage

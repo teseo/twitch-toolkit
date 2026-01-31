@@ -119,7 +119,7 @@ export type UserRole = 'REINA' | 'MOD' | 'VIP' | 'SUB' | 'BOT' | 'viewer';
 /**
  * Tier names for access control
  */
-export type TierName = 'reina' | 'broadcaster' | 'mod' | 'vip' | 'T3' | 'T2' | 'T1' | 'none';
+export type TierName = 'queen' | 'broadcaster' | 'mod' | 'vip' | 'T3' | 'T2' | 'T1' | 'none';
 
 /**
  * Tier info with limits

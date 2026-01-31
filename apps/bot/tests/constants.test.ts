@@ -10,8 +10,8 @@ describe('INTERVALS', () => {
     expect(INTERVALS.tokenRefreshBefore).toBe(60 * 60 * 1000); // 1 hour
   });
 
-  it('should have correct piropo timer', () => {
-    expect(INTERVALS.piropoTimer).toBe(15 * 60 * 1000); // 15 minutes
+  it('should have correct compliment timer', () => {
+    expect(INTERVALS.complimentTimer).toBe(15 * 60 * 1000); // 15 minutes
   });
 
   it('should have correct memory cleanup interval', () => {
@@ -20,14 +20,14 @@ describe('INTERVALS', () => {
 
   it('should have correct cooldowns', () => {
     expect(INTERVALS.searchCooldown).toBe(5000); // 5 seconds
-    expect(INTERVALS.manolitoCooldown).toBe(3000); // 3 seconds
+    expect(INTERVALS.botCooldown).toBe(3000); // 3 seconds
   });
 });
 
 describe('TIER_LIMITS', () => {
   describe('messages', () => {
     it('should have infinity for privileged tiers', () => {
-      expect(TIER_LIMITS.messages.reina).toBe(Infinity);
+      expect(TIER_LIMITS.messages.queen).toBe(Infinity);
       expect(TIER_LIMITS.messages.broadcaster).toBe(Infinity);
       expect(TIER_LIMITS.messages.mod).toBe(Infinity);
       expect(TIER_LIMITS.messages.vip).toBe(Infinity);
@@ -47,7 +47,7 @@ describe('TIER_LIMITS', () => {
     });
 
     it('should have 150 limit for privileged tiers', () => {
-      expect(TIER_LIMITS.searches.reina).toBe(150);
+      expect(TIER_LIMITS.searches.queen).toBe(150);
       expect(TIER_LIMITS.searches.mod).toBe(150);
       expect(TIER_LIMITS.searches.vip).toBe(150);
       expect(TIER_LIMITS.searches.T3).toBe(150);

@@ -5,7 +5,7 @@ import { AI_PROVIDERS, AI_DEFAULTS } from '../src/config/constants';
 const mockMemoryManager = {
   detectRole: mock(() => 'viewer'),
   getMemory: mock(() => null),
-  getContext: mock(() => 'Canal de música'),
+  getContext: mock(() => 'Music channel'),
   updateMemory: mock(() => {}),
   getWatchStreak: mock(() => null),
 };
@@ -79,7 +79,7 @@ describe('AIService', () => {
 
     mockMemoryManager.detectRole.mockImplementation(() => 'viewer');
     mockMemoryManager.getMemory.mockImplementation(() => null);
-    mockMemoryManager.getContext.mockImplementation(() => 'Canal de música');
+    mockMemoryManager.getContext.mockImplementation(() => 'Music channel');
     mockMemoryManager.updateMemory.mockImplementation(() => {});
     mockMemoryManager.getWatchStreak.mockImplementation(() => null);
 
@@ -150,20 +150,20 @@ describe('AIService', () => {
     });
   });
 
-  describe('getRandomPiropo', () => {
-    it('should return a piropo in Spanish by default', () => {
+  describe('getRandomCompliment', () => {
+    it('should return a compliment in Spanish by default', () => {
       const service = new AIService({ apiKey: 'test-key' }, mockMemoryManager);
-      const piropo = service.getRandomPiropo();
+      const compliment = service.getRandomCompliment();
 
-      expect(piropo).toBeDefined();
-      expect(typeof piropo).toBe('string');
+      expect(compliment).toBeDefined();
+      expect(typeof compliment).toBe('string');
     });
 
-    it('should return a piropo in the specified language', () => {
+    it('should return a compliment in the specified language', () => {
       const service = new AIService({ apiKey: 'test-key' }, mockMemoryManager);
-      const piropoEn = service.getRandomPiropo('en');
+      const complimentEn = service.getRandomCompliment('en');
 
-      expect(piropoEn).toBeDefined();
+      expect(complimentEn).toBeDefined();
     });
   });
 
