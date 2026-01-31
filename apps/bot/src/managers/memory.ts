@@ -24,10 +24,22 @@ export class MemoryManager {
   private emotes: Emotes;
 
   constructor(community: Community, emotes: Emotes) {
-    this.community = community;
+    this.community = this.normalizeCommunity(community);
     this.emotes = emotes;
     this.memory = this.loadMemory();
     this.loadContext();
+  }
+
+  /**
+   * Normalizes community config for backwards compatibility
+   * Handles legacy 'reina' key by mapping it to 'queen'
+   */
+  private normalizeCommunity(community: Community): Community {
+    const raw = community as Community & { reina?: string[] };
+    if (raw.reina && !raw.queen) {
+      return { ...community, queen: raw.reina };
+    }
+    return community;
   }
 
   /**

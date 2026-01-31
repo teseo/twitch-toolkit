@@ -68,7 +68,12 @@ export class AIService {
 
   private loadLiterales(): Literales {
     try {
-      return JSON.parse(fs.readFileSync(LITERALES_PATH, 'utf-8'));
+      const raw = JSON.parse(fs.readFileSync(LITERALES_PATH, 'utf-8'));
+      // Backwards compatibility: map legacy 'piropos' to 'compliments'
+      if (raw.piropos && !raw.compliments) {
+        raw.compliments = raw.piropos;
+      }
+      return raw;
     } catch (err) {
       console.error('Error loading literales.json:', err);
       return {
