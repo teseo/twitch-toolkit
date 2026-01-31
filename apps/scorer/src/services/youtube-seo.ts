@@ -126,7 +126,7 @@ export function getUniqueArtists(songs: UniqueSong[]): string[] {
  * Generate chapters string from songs
  */
 export function generateChapters(songs: UniqueSong[]): string {
-  const lines: string[] = ['00:00 Inicio'];
+  const lines: string[] = ['00:00 Start'];
 
   for (const song of songs) {
     const timestamp = formatTimestamp(song.startTime);
@@ -136,14 +136,14 @@ export function generateChapters(songs: UniqueSong[]): string {
   return lines.join('\n');
 }
 
-// Most searchable artists (prioritize these in title)
+// Most searchable artists - prioritize these in title (customize for your channel)
 const TOP_ARTISTS = [
   'mecano', 'heroes del silencio', 'izal', 'arde bogota', 'triana',
   'los chunguitos', 'amistades peligrosas', 'el canto del loco', 'jarabe de palo',
   'vetusta morla', 'love of lesbian', 'la oreja de van gogh', 'amaral'
 ];
 
-// Most searchable songs
+// Most searchable songs (customize for your channel)
 const TOP_SONGS = [
   'laika', 'bendecida', 'copacabana', 'africanos en madrid', 'hijo de la luna',
   'entre dos tierras', 'maquillaje', 'la flaca', 'el club de los soñadores'

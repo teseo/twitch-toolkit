@@ -1,7 +1,7 @@
-// Constants copiados de clipeador
+// Constants - Bot configuration values
 import type { TwitchConfig } from '../types';
 
-// Configuración por defecto del bot
+// Default bot configuration
 export const DEFAULT_CONFIG: TwitchConfig = {
   clientId: process.env.TWITCH_CLIENT_ID || '',
   clientSecret: process.env.TWITCH_CLIENT_SECRET || '',
@@ -13,21 +13,21 @@ export const DEFAULT_CONFIG: TwitchConfig = {
   cooldownMs: 30000,
 };
 
-// Intervalos de tiempo
+// Time intervals
 export const INTERVALS = {
-  tokenValidation: 30 * 60 * 1000,      // 30 minutos
-  tokenRefreshBefore: 60 * 60 * 1000,   // 1 hora antes de expirar
-  piropoTimer: 15 * 60 * 1000,          // 15 minutos
-  memoryCleanup: 30 * 60 * 1000,        // 30 minutos
-  searchCooldown: 5000,                  // 5 segundos
-  manolitoCooldown: 3000,                // 3 segundos
-  summaryInterval: 30 * 60 * 1000,      // 30 minutos para mini-resúmenes
+  tokenValidation: 30 * 60 * 1000,      // 30 minutes
+  tokenRefreshBefore: 60 * 60 * 1000,   // 1 hour before expiry
+  complimentTimer: 15 * 60 * 1000,      // 15 minutes
+  memoryCleanup: 30 * 60 * 1000,        // 30 minutes
+  searchCooldown: 5000,                  // 5 seconds
+  botCooldown: 3000,                     // 3 seconds
+  summaryInterval: 30 * 60 * 1000,      // 30 minutes for mini-summaries
 } as const;
 
-// Límites por tier
+// Tier limits
 export const TIER_LIMITS = {
   messages: {
-    reina: Infinity,
+    queen: Infinity,
     broadcaster: Infinity,
     mod: Infinity,
     vip: Infinity,
@@ -37,7 +37,7 @@ export const TIER_LIMITS = {
     none: 0,
   },
   searches: {
-    reina: 150,
+    queen: 150,
     broadcaster: Infinity,
     mod: 150,
     vip: 150,
@@ -48,20 +48,20 @@ export const TIER_LIMITS = {
   },
 } as const;
 
-// Configuración de retry
+// Retry configuration
 export const RETRY_CONFIG = {
   maxRetries: 3,
   retryDelayMs: 5000,
 } as const;
 
-// Límites de caracteres
+// Character limits
 export const CHAR_LIMITS = {
   response: 400,
   maxResponse: 450,
   topic: 50,
 } as const;
 
-// URLs de APIs
+// API URLs
 export const API_URLS = {
   twitchToken: 'https://id.twitch.tv/oauth2/token',
   twitchValidate: 'https://id.twitch.tv/oauth2/validate',
@@ -71,7 +71,7 @@ export const API_URLS = {
   braveSearch: 'https://api.search.brave.com/res/v1/web/search',
 } as const;
 
-// Configuración de proveedores de IA (compatibles con OpenAI SDK)
+// AI provider configuration (OpenAI SDK compatible)
 export const AI_PROVIDERS = {
   deepseek: { baseURL: 'https://api.deepseek.com', defaultModel: 'deepseek-chat' },
   groq: { baseURL: 'https://api.groq.com/openai/v1', defaultModel: 'llama-3.3-70b-versatile' },
@@ -79,9 +79,9 @@ export const AI_PROVIDERS = {
   openrouter: { baseURL: 'https://openrouter.ai/api/v1', defaultModel: 'meta-llama/llama-3.3-70b-instruct' },
 } as const;
 
-// Configuración por defecto de IA
+// Default AI configuration
 export const AI_DEFAULTS = {
   provider: 'deepseek',
   maxTokens: 200,
-  temperature: 1.3,  // DeepSeek recomienda 1.3 conversación, 1.5 creativo
+  temperature: 1.3,  // DeepSeek recommends 1.3 for conversation, 1.5 for creative
 } as const;

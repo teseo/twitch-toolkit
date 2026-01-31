@@ -1,5 +1,5 @@
 // Bot-specific types
-// Re-exports de paquetes compartidos + tipos específicos del bot
+// Re-exports from shared packages + bot-specific types
 
 import type { SupportedLanguage, TierName, TierInfo } from '@toolkit/shared';
 import type { SearchResult, TwitchConfig as BaseTwitchConfig } from '@toolkit/api';
@@ -11,12 +11,12 @@ export type { SupportedLanguage, TierName, TierInfo, SearchResult };
 // COMMUNITY TYPES
 // ===========================================
 
-export type UserRole = 'REINA 👸' | 'MOD 🛡️' | 'VIP 👑' | 'SUB ⭐' | 'BOT 🤖' | 'viewer';
+export type UserRole = 'QUEEN 👸' | 'MOD 🛡️' | 'VIP 👑' | 'SUB ⭐' | 'BOT 🤖' | 'viewer';
 
 export type EmoteCategory = 'happy' | 'love' | 'clap' | 'sad' | 'funny' | 'rock';
 
 export interface Community {
-  reina: string[];
+  queen: string[];
   mods: string[];
   vips: string[];
   subs: string[];
@@ -164,7 +164,7 @@ export interface MultiLangMessages {
 export interface Literales {
   system_prompt: MultiLangText;
   facts: MultiLangArray;
-  piropos: MultiLangArray;
+  compliments: MultiLangArray;
   fallback_ia: MultiLangText;
   idiomas: Record<string, string>;
   mensajes_bot: MultiLangMessages;

@@ -19,11 +19,11 @@ import { detectLanguage, parseClipCommand, getTierNumber, sleep } from './utils/
 import type { TierInfo, TierName, UsageData, SupportedLanguage, Community, Emotes } from './types';
 
 // ===========================================
-// CONFIGURACION DE COMUNIDAD
+// COMMUNITY CONFIGURATION
 // ===========================================
 
-// Cargar configuracion de comunidad (si existe)
-let COMMUNITY: Community = { reina: [], mods: [], vips: [], subs: [], gifters: {}, bots: [] };
+// Load community configuration (if exists)
+let COMMUNITY: Community = { queen: [], mods: [], vips: [], subs: [], gifters: {}, bots: [] };
 let EMOTES: Emotes = { happy: [], love: [], clap: [], sad: [], funny: [], rock: [] };
 let VIP_USERS: string[] = [];
 let WATCHED_USERS: string[] = [];
@@ -38,16 +38,16 @@ try {
     EMOTES = communityData.emotes || EMOTES;
     VIP_USERS = communityData.vipUsers || [];
     WATCHED_USERS = communityData.watchedUsers || [];
-    console.log('📋 Comunidad cargada desde community.json');
+    console.log('📋 Community loaded from community.json');
   } else {
-    console.warn('⚠️ No se encontro config/community.json, usando valores por defecto');
+    console.warn('⚠️ config/community.json not found, using default values');
   }
 } catch (err) {
-  console.warn('⚠️ Error cargando community.json:', err);
+  console.warn('⚠️ Error loading community.json:', err);
 }
 
 // ===========================================
-// INICIALIZACION
+// INITIALIZATION
 // ===========================================
 
 const CONFIG = { ...DEFAULT_CONFIG };
@@ -96,22 +96,22 @@ const streamSummaryManager = new StreamSummaryManager({
 });
 
 // ===========================================
-// ESTADO GLOBAL
+// GLOBAL STATE
 // ===========================================
 
 const userLanguages: Record<string, SupportedLanguage> = {};
 const searchCooldowns: Record<string, number> = {};
-const SEARCH_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutos
+const SEARCH_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 
 let lastClipTime = 0;
-let lastManolitoGlobal = 0;
+let lastBotResponseGlobal = 0;
 let lastSearchGlobal = 0;
 
-// Reinas
+// Queens (VIP users)
 let mariajoLastSeen = 0;
 let glorimar97LastSeen = 0;
-let piropoInterval: NodeJS.Timeout | null = null;
-let lastPiropoTarget: string | null = null;
+let complimentInterval: NodeJS.Timeout | null = null;
+let lastComplimentTarget: string | null = null;
 
 // ===========================================
 // USAGE PERSISTENCE
@@ -135,7 +135,7 @@ function saveUsageData(): void {
   writeFileSync(usageFilePath, JSON.stringify(usageData, null, 2));
 }
 
-console.log(`Nueva sesion: ${usageFileName}`);
+console.log(`New session: ${usageFileName}`);
 
 // ===========================================
 // HELPER FUNCTIONS
@@ -166,7 +166,7 @@ function getUsedSearches(username: string): number {
         saveUsageData();
       }
       delete searchCooldowns[username];
-      console.log(`🔄 Cooldown expirado para ${username}, busquedas reseteadas`);
+      console.log(`🔄 Cooldown expired for ${username}, searches reset`);
     }
   }
   return usageData.users[username]?.searches || 0;
@@ -187,7 +187,7 @@ function isInSearchCooldown(username: string): { inCooldown: boolean; remainingM
 
 function setSearchCooldown(username: string): void {
   searchCooldowns[username] = Date.now();
-  console.log(`⏰ Cooldown de busqueda activado para ${username} (10 min)`);
+  console.log(`⏰ Search cooldown activated for ${username} (10 min)`);
 }
 
 function incrementUsage(username: string, tierNum: number, limit: number): number {
@@ -231,7 +231,7 @@ function getUserTier(userstate: ChatUserstate): TierInfo {
   if (userstate.badges?.broadcaster === '1') return { tier: 'broadcaster', limit: TIER_LIMITS.messages.broadcaster };
 
   if (VIP_USERS.includes(username)) {
-    return { tier: 'reina', limit: TIER_LIMITS.messages.reina };
+    return { tier: 'queen', limit: TIER_LIMITS.messages.queen };
   }
   if (userstate.mod === true) return { tier: 'mod', limit: TIER_LIMITS.messages.mod };
   if (userstate.badges?.vip === '1') return { tier: 'vip', limit: TIER_LIMITS.messages.vip };
@@ -250,7 +250,7 @@ function getSearchTier(userstate: ChatUserstate): TierInfo {
   if (userstate.badges?.broadcaster === '1') return { tier: 'broadcaster', limit: TIER_LIMITS.searches.broadcaster };
 
   if (VIP_USERS.includes(username)) {
-    return { tier: 'reina', limit: TIER_LIMITS.searches.reina };
+    return { tier: 'queen', limit: TIER_LIMITS.searches.queen };
   }
   if (userstate.mod === true) return { tier: 'mod', limit: TIER_LIMITS.searches.mod };
   if (userstate.badges?.vip === '1') return { tier: 'vip', limit: TIER_LIMITS.searches.vip };
@@ -264,7 +264,7 @@ function getSearchTier(userstate: ChatUserstate): TierInfo {
 }
 
 // ===========================================
-// ALERTAS
+// ALERTS
 // ===========================================
 
 let alertClient: tmi.Client | null = null;
@@ -309,13 +309,13 @@ function checkUsageSpeedAlert(username: string, limit: number): void {
 }
 
 // ===========================================
-// PIROPOS TIMER
+// COMPLIMENTS TIMER
 // ===========================================
 
-function startPiropoTimer(tmiClient: tmi.Client, channel: string): void {
-  if (piropoInterval) return;
+function startComplimentTimer(tmiClient: tmi.Client, channel: string): void {
+  if (complimentInterval) return;
 
-  piropoInterval = setInterval(() => {
+  complimentInterval = setInterval(() => {
     const now = Date.now();
     const thirtyMin = 30 * 60 * 1000;
 
@@ -328,20 +328,20 @@ function startPiropoTimer(tmiClient: tmi.Client, channel: string): void {
 
     let target: string;
     if (mariajoActive && glorimar97Active) {
-      target = lastPiropoTarget === 'mariajosobrasada' ? 'glorimar97' : 'mariajosobrasada';
+      target = lastComplimentTarget === 'mariajosobrasada' ? 'glorimar97' : 'mariajosobrasada';
     } else if (mariajoActive) {
       target = 'mariajosobrasada';
     } else {
       target = 'glorimar97';
     }
-    lastPiropoTarget = target;
+    lastComplimentTarget = target;
 
     const targetLang = getUserLang(target);
-    const piropo = aiService.getRandomPiropo(targetLang);
-    const mensaje = `@${target} ${piropo}`;
-    tmiClient.say(channel, mensaje);
-    console.log(`[PIROPO] ${mensaje}`);
-  }, INTERVALS.piropoTimer);
+    const compliment = aiService.getRandomCompliment(targetLang);
+    const message = `@${target} ${compliment}`;
+    tmiClient.say(channel, message);
+    console.log(`[COMPLIMENT] ${message}`);
+  }, INTERVALS.complimentTimer);
 }
 
 // ===========================================
@@ -366,7 +366,7 @@ function isOnCooldown(): number | false {
 }
 
 // ===========================================
-// BUSQUEDA HANDLER
+// SEARCH HANDLER
 // ===========================================
 
 async function handleSearch(
@@ -464,7 +464,7 @@ async function handleSearch(
     });
     client.say(channel, `@${userstate.username} ${finalResponse}`);
   } catch (error) {
-    console.error('Error Busca:', (error as Error).message);
+    console.error('Search error:', (error as Error).message);
     log(userstate.username || '', cmdLog, `ERROR: ${(error as Error).message}`, { ...logOpts, action: 'system' });
     client.say(channel, `@${userstate.username} ${msg('busca_error', username)}`);
   }
@@ -480,7 +480,7 @@ async function main() {
   const valid = await tokenManager.validate();
 
   if (!valid) {
-    console.error('❌ No se pudieron cargar los tokens. Ejecuta: bun run auth');
+    console.error('❌ Could not load tokens. Run: bun run auth');
     process.exit(1);
   }
 
@@ -503,7 +503,7 @@ async function main() {
 
   // Token refresh handler
   tokenManager.on('tokenRefreshed', async (tokens) => {
-    console.log('🔄 Token refrescado, reconectando cliente de chat...');
+    console.log('🔄 Token refreshed, reconnecting chat client...');
     try {
       await client.disconnect();
       client = new tmi.Client({
@@ -516,30 +516,30 @@ async function main() {
       });
       await client.connect();
       twitchApi.setAccessToken(tokens.accessToken);
-      console.log('✅ Cliente reconectado con nuevo token');
+      console.log('✅ Client reconnected with new token');
     } catch (err) {
-      console.error('❌ Error reconectando cliente:', (err as Error).message);
+      console.error('❌ Error reconnecting client:', (err as Error).message);
     }
   });
 
   tokenManager.on('authRequired', async () => {
-    console.error('🚨 CRITICO: Se requiere re-autenticacion manual');
+    console.error('🚨 CRITICAL: Manual re-authentication required');
     if (discordService.hasWebhook()) {
-      await discordService.sendEmergencyNotification('🚨 CRITICO: El bot necesita re-autenticacion manual. Ejecuta: bun run auth');
+      await discordService.sendEmergencyNotification('🚨 CRITICAL: Bot needs manual re-authentication. Run: bun run auth');
     }
   });
 
   tokenManager.on('refreshFailed', async (err: Error) => {
-    console.error('🚨 Error refrescando token:', err.message);
+    console.error('🚨 Token refresh error:', err.message);
     if (discordService.hasWebhook()) {
-      await discordService.sendEmergencyNotification(`🚨 Error refrescando token: ${err.message}. El bot puede dejar de funcionar.`);
+      await discordService.sendEmergencyNotification(`🚨 Token refresh error: ${err.message}. The bot may stop working.`);
     }
   });
 
   tokenManager.on('tokenDead', async () => {
-    console.error('💀 Token completamente muerto');
+    console.error('💀 Token completely dead');
     if (discordService.hasWebhook()) {
-      await discordService.sendEmergencyNotification('💀 El token del bot esta muerto. Requiere intervencion manual: bun run auth');
+      await discordService.sendEmergencyNotification('💀 Bot token is dead. Manual intervention required: bun run auth');
     }
   });
 
@@ -554,7 +554,7 @@ async function main() {
     const lower = trimmed.toLowerCase();
     const username = (userstate.username || '').toLowerCase();
 
-    // Trackear actividad de las reinas
+    // Track activity of the queens
     if (username === 'mariajosobrasada') {
       mariajoLastSeen = Date.now();
     }
@@ -562,7 +562,7 @@ async function main() {
       glorimar97LastSeen = Date.now();
     }
 
-    // --- Comando !mismensajes ---
+    // --- Command !mismensajes ---
     if (lower === '!mismensajes') {
       const { tier, limit } = getUserTier(userstate);
       const used = getUsedMessages(username);
@@ -579,9 +579,9 @@ async function main() {
       return;
     }
 
-    // --- Comando !resumen ---
+    // --- Command !resumen ---
     if (lower === '!resumen') {
-      // Solo broadcaster puede pedir el resumen
+      // Only broadcaster can request the summary
       if (userstate.badges?.broadcaster !== '1') {
         client.say(channel, `@${userstate.username} ${msg('resumen_no_permiso', username)}`);
         return;
@@ -595,21 +595,21 @@ async function main() {
         client.say(channel, `📊 ${summary}`);
         log(userstate.username || '', '!resumen', summary, { action: 'system' });
       } catch (error) {
-        console.error('Error generando resumen:', (error as Error).message);
+        console.error('Error generating summary:', (error as Error).message);
         client.say(channel, `@${userstate.username} ${msg('resumen_error', username)}`);
       }
       return;
     }
 
-    // --- Comando !cuentamealgomanolito ---
+    // --- Command !cuentamealgomanolito ---
     if (lower.startsWith('!cuentamealgomanolito')) {
       const now = Date.now();
 
-      if (now - lastManolitoGlobal < INTERVALS.manolitoCooldown) {
+      if (now - lastBotResponseGlobal < INTERVALS.botCooldown) {
         log(userstate.username || '', '!cuentamealgomanolito', 'COOLDOWN', { action: 'system' });
         return;
       }
-      lastManolitoGlobal = now;
+      lastBotResponseGlobal = now;
 
       const userLang = getUserLang(username);
       const response = aiService.getQuickFact(userLang).slice(0, CHAR_LIMITS.response);
@@ -618,12 +618,12 @@ async function main() {
       return;
     }
 
-    // --- Comando !oyemanolito o mencion @manolitozurrapa ---
+    // --- Command !oyemanolito or mention @manolitozurrapa ---
     const mentionMatch = lower.match(/^@manolitozurrapa\s*(.*)/);
     const isOyeManolito = lower.startsWith('!oyemanolito');
     const isMention = mentionMatch !== null;
 
-    // Detectar si es una peticion de busqueda en mencion
+    // Detect if it's a search request via mention
     let isMentionSearch = false;
     let searchQuery = '';
 
@@ -636,7 +636,7 @@ async function main() {
       }
     }
 
-    // Si es busqueda por mencion
+    // If it's a search via mention
     if (isMentionSearch && searchQuery) {
       const mentionArgs = mentionMatch![1].trim();
       const detectedLang = detectLanguage(mentionArgs);
@@ -655,7 +655,7 @@ async function main() {
       const { tier, limit } = getUserTier(userstate);
       const used = getUsedMessages(username);
 
-      // Detectar idioma del mensaje
+      // Detect message language
       if (args) {
         const detectedLang = detectLanguage(args);
         setUserLang(username, detectedLang);
@@ -675,7 +675,7 @@ async function main() {
         return;
       }
 
-      if (now - lastManolitoGlobal < INTERVALS.manolitoCooldown) {
+      if (now - lastBotResponseGlobal < INTERVALS.botCooldown) {
         log(userstate.username || '', cmdLog, 'COOLDOWN', { ...logOpts, action: 'system' });
         client.say(channel, `@${userstate.username} ${msg('oyemanolito_cooldown', username)}`);
         return;
@@ -687,7 +687,7 @@ async function main() {
         return;
       }
 
-      lastManolitoGlobal = now;
+      lastBotResponseGlobal = now;
 
       let newUsed = used;
       if (limit !== Infinity) {
@@ -701,20 +701,20 @@ async function main() {
         log(userstate.username || '', cmdLog, response, { ...newLogOpts, action: 'llm' });
         client.say(channel, `@${userstate.username} ${response}`);
       } catch (error) {
-        console.error('Error Manolito:', (error as Error).message);
+        console.error('Bot error:', (error as Error).message);
         log(userstate.username || '', cmdLog, `ERROR: ${(error as Error).message}`, { ...newLogOpts, action: 'system' });
         client.say(channel, `@${userstate.username} ${msg('oyemanolito_error', username)}`);
       }
       return;
     }
 
-    // --- Comando !ayudaclip ---
+    // --- Command !ayudaclip ---
     if (lower === '!ayudaclip') {
-      client.say(channel, `@${userstate.username} Para crear clip escribe !clip. Te preguntare duracion (15, 30, 45, 60, 90 segundos) y titulo. Responde por ejemplo '30 Momento epico' o solo el titulo para 90s.`);
+      client.say(channel, `@${userstate.username} To create a clip write !clip. I'll ask for duration (15, 30, 45, 60, 90 seconds) and title. Reply for example '30 Epic moment' or just the title for 90s.`);
       return;
     }
 
-    // --- Comando !clip ---
+    // --- Command !clip ---
     if (!lower.startsWith('!clip')) return;
 
     const args = trimmed.slice(5).trim().split(/\s+/).filter(Boolean);
@@ -726,21 +726,21 @@ async function main() {
     }
 
     if (args.length === 0) {
-      client.say(channel, `@${userstate.username} Dime duracion en segundos (15, 30, 45, 60, 90) y titulo. Ej: '30 Momento epico' o solo 'Momento epico' para 90s`);
+      client.say(channel, `@${userstate.username} Tell me duration in seconds (15, 30, 45, 60, 90) and title. E.g.: '30 Epic moment' or just 'Epic moment' for 90s`);
       return;
     }
 
     const cooldownRemaining = isOnCooldown();
     if (cooldownRemaining) {
       log(userstate.username || '', clipCmd, 'COOLDOWN', { action: 'system' });
-      client.say(channel, `@${userstate.username}, espera ${cooldownRemaining}s para crear otro clip.`);
+      client.say(channel, `@${userstate.username}, wait ${cooldownRemaining}s to create another clip.`);
       return;
     }
 
     const { duration, title } = parseClipCommand(args, CONFIG.defaultDuration || 90, CONFIG.minDuration || 15, CONFIG.maxDuration || 90);
 
     try {
-      client.say(channel, `Creando clip...`);
+      client.say(channel, `Creating clip...`);
       lastClipTime = Date.now();
 
       const clip = await twitchApi.createClip(CONFIG.channel);
@@ -748,8 +748,8 @@ async function main() {
       await sleep(3000);
 
       log(userstate.username || '', clipCmd, clip.url, { action: 'clip' });
-      client.say(channel, `Clip creado: ${clip.url}`);
-      console.log(`Clip creado por ${userstate.username}: ${clip.url}`);
+      client.say(channel, `Clip created: ${clip.url}`);
+      console.log(`Clip created by ${userstate.username}: ${clip.url}`);
 
       // Track clip for summary
       streamSummaryManager.trackClip(userstate.username || 'unknown', clip.url, title || undefined, duration);
@@ -759,19 +759,19 @@ async function main() {
           await sleep(5000);
           await discordService.sendClip({
             url: clip.url,
-            title: title || `Clip de ${CONFIG.channel}`,
+            title: title || `Clip from ${CONFIG.channel}`,
             creator: userstate.username || 'unknown',
             duration: duration,
           });
-          console.log('📨 Clip enviado a Discord:', clip.url);
+          console.log('📨 Clip sent to Discord:', clip.url);
         } catch (discordError) {
-          console.error('Error enviando a Discord:', (discordError as Error).message);
+          console.error('Error sending to Discord:', (discordError as Error).message);
         }
       }
     } catch (error) {
-      console.error('Error al crear clip:', (error as Error).message);
+      console.error('Error creating clip:', (error as Error).message);
       log(userstate.username || '', clipCmd, `ERROR: ${(error as Error).message}`, { action: 'system' });
-      client.say(channel, `@${userstate.username}, error al crear clip: ${(error as Error).message}`);
+      client.say(channel, `@${userstate.username}, error creating clip: ${(error as Error).message}`);
       lastClipTime = 0;
     }
   });
@@ -792,24 +792,24 @@ async function main() {
 
       const emote = memoryManager.getEmote('love');
       const responses = [
-        `¡Ozu ${username}! ${streak} streams seguidos, eso es constancia illo! ${emote}`,
-        `¡Aro ${username}! ${streak} directos sin fallar, crack quillo! ${emote}`,
-        `${streak} streams! ${username} eso es fidelidad illo! ${emote}`,
+        `Wow ${username}! ${streak} streams in a row, that's dedication! ${emote}`,
+        `Amazing ${username}! ${streak} streams without missing one, legend! ${emote}`,
+        `${streak} streams! ${username} that's loyalty right there! ${emote}`,
       ];
       client.say(channel, responses[Math.floor(Math.random() * responses.length)]);
     }
   });
 
   // ===========================================
-  // SUSCRIPCIONES
+  // SUBSCRIPTIONS
   // ===========================================
 
   client.on('subscription', (channel: string, username: string) => {
     const emote = memoryManager.getEmote('happy');
     const responses = [
-      `¡Ozu ${username}! Bienvenido a la familia illo! ${emote}`,
-      `¡Aro ${username}! Ya eres de los nuestros quillo! ${emote}`,
-      `${username} se ha suscrito! Eso esta buscao illo! ${emote}`,
+      `Wow ${username}! Welcome to the family! ${emote}`,
+      `Hey ${username}! You're one of us now! ${emote}`,
+      `${username} has subscribed! That's awesome! ${emote}`,
     ];
     client.say(channel, responses[Math.floor(Math.random() * responses.length)]);
 
@@ -819,14 +819,14 @@ async function main() {
 
   client.on('resub', (channel: string, username: string, months: number) => {
     const emote = memoryManager.getEmote('love');
-    client.say(channel, `¡${username} lleva ${months} meses con nosotros! Eso es fidelidad illo! ${emote}`);
+    client.say(channel, `${username} has been with us for ${months} months! That's loyalty! ${emote}`);
 
     // Track resub for summary
     streamSummaryManager.trackResub(username, months);
   });
 
   // ===========================================
-  // SUBS REGALADOS
+  // GIFTED SUBS
   // ===========================================
 
   client.on('subgift', (channel: string, username: string, _streakMonths: number, recipient: string) => {
@@ -834,11 +834,11 @@ async function main() {
     const emote = memoryManager.getEmote('love');
 
     if (username.toLowerCase() === 'mariajosobrasada') {
-      client.say(channel, `¡La reina ${username} regala sub a ${recipient}! 👸 Esa es mi Mariajo! ${emote}`);
+      client.say(channel, `The queen ${username} gifts a sub to ${recipient}! 👸 That's our Mariajo! ${emote}`);
     } else if (gifts > 0) {
-      client.say(channel, `¡${username} (${gifts} gifts) regala sub a ${recipient}! Que crack quillo! ${emote}`);
+      client.say(channel, `${username} (${gifts} gifts) gifts a sub to ${recipient}! What a legend! ${emote}`);
     } else {
-      client.say(channel, `¡${username} regala sub a ${recipient}! Eso es generosidad illo! ${emote}`);
+      client.say(channel, `${username} gifts a sub to ${recipient}! That's generosity! ${emote}`);
     }
 
     // Track subgift for summary
@@ -848,9 +848,9 @@ async function main() {
   client.on('submysterygift', (channel: string, username: string, numbOfSubs: number) => {
     const emote = memoryManager.getEmote('clap');
     if (username.toLowerCase() === 'mariajosobrasada') {
-      client.say(channel, `¡OZUUU! ¡La reina Mariajo regala ${numbOfSubs} subs! 👸👸👸 ${emote}`);
+      client.say(channel, `WOW! Queen Mariajo gifts ${numbOfSubs} subs! 👸👸👸 ${emote}`);
     } else {
-      client.say(channel, `¡${username} regala ${numbOfSubs} subs! Eso es ser crack illo! ${emote}`);
+      client.say(channel, `${username} gifts ${numbOfSubs} subs! What a legend! ${emote}`);
     }
 
     // Track mystery gift for summary
@@ -865,9 +865,9 @@ async function main() {
     const emote = memoryManager.getEmote('happy');
 
     if (viewers >= 10) {
-      client.say(channel, `¡RAID de ${username} con ${viewers} personas! Bienvenidos todos illo! ${emote} ${emote}`);
+      client.say(channel, `RAID from ${username} with ${viewers} viewers! Welcome everyone! ${emote} ${emote}`);
     } else {
-      client.say(channel, `¡${username} viene de raid con ${viewers}! Pasad y poneos comodos quillo! ${emote}`);
+      client.say(channel, `${username} raids with ${viewers}! Come in and make yourselves comfortable! ${emote}`);
     }
 
     // Track raid for summary
@@ -884,9 +884,9 @@ async function main() {
     const emote = memoryManager.getEmote('love');
 
     if (bits >= 100) {
-      client.say(channel, `¡Ozu ${username}! ¡${bits} bits! Eso es mucho amor quillo! ${emote}`);
+      client.say(channel, `Wow ${username}! ${bits} bits! That's a lot of love! ${emote}`);
     } else {
-      client.say(channel, `¡Gracias por los ${bits} bits ${username}! ${emote}`);
+      client.say(channel, `Thanks for the ${bits} bits ${username}! ${emote}`);
     }
 
     // Track bits for summary
@@ -897,15 +897,15 @@ async function main() {
   // CONNECTION
   // ===========================================
 
-  console.log('📖 Contexto y eventos de Twitch cargados');
+  console.log('📖 Twitch context and events loaded');
 
   client.on('connected', (addr: string, port: number) => {
-    console.log(`Bot conectado a ${addr}:${port}`);
-    console.log(`Canal: ${CONFIG.channel}`);
-    console.log(`Usuario: ${CONFIG.botUsername}`);
-    console.log('Escuchando comandos...');
+    console.log(`Bot connected to ${addr}:${port}`);
+    console.log(`Channel: ${CONFIG.channel}`);
+    console.log(`Username: ${CONFIG.botUsername}`);
+    console.log('Listening for commands...');
     setAlertClient(client, CONFIG.channel);
-    startPiropoTimer(client, CONFIG.channel);
+    startComplimentTimer(client, CONFIG.channel);
 
     // Start periodic summary generation
     streamSummaryManager.startPeriodicSummaries('es');
@@ -914,7 +914,7 @@ async function main() {
   });
 
   client.on('disconnected', (reason: string) => {
-    console.log('Bot desconectado:', reason);
+    console.log('Bot disconnected:', reason);
   });
 
   // Cleanup on exit

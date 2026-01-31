@@ -56,7 +56,7 @@ export class AIService {
     this.sessionTokens.total += usage.total_tokens;
     this.sessionTokens.requests++;
 
-    console.log(`📊 Tokens [${this.provider}]: ${usage.prompt_tokens} in / ${usage.completion_tokens} out | Sesión: ${this.sessionTokens.total} total (${this.sessionTokens.requests} requests)`);
+    console.log(`📊 Tokens [${this.provider}]: ${usage.prompt_tokens} in / ${usage.completion_tokens} out | Session: ${this.sessionTokens.total} total (${this.sessionTokens.requests} requests)`);
   }
 
   /**
@@ -70,47 +70,47 @@ export class AIService {
     try {
       return JSON.parse(fs.readFileSync(LITERALES_PATH, 'utf-8'));
     } catch (err) {
-      console.error('Error cargando literales.json:', err);
+      console.error('Error loading literales.json:', err);
       return {
         system_prompt: { es: '', en: '', af: '' },
-        idiomas: { es: 'español', en: 'english', af: 'afrikaans' },
+        idiomas: { es: 'spanish', en: 'english', af: 'afrikaans' },
         mensajes_bot: { es: {}, en: {}, af: {} },
-        fallback_ia: { es: 'Illo me he quedao frito, pregunta luego', en: 'Mate, my brain crashed. Ask later.', af: 'Eish boet, ek het gecrash. Vra later.' },
-        piropos: { es: [], en: [], af: [] },
+        fallback_ia: { es: 'Oops, my brain froze. Ask later.', en: 'Mate, my brain crashed. Ask later.', af: 'Eish boet, ek het gecrash. Vra later.' },
+        compliments: { es: [], en: [], af: [] },
         facts: { es: [], en: [], af: [] },
       };
     }
   }
 
   /**
-   * Pregunta simple a Manolito (sin búsqueda)
+   * Simple question to the bot (no search)
    */
   async ask(userMessage: string, username: string = 'viewer', lang: SupportedLanguage = 'es'): Promise<string> {
-    // Sanitizar input del usuario
+    // Sanitize user input
     const sanitizedMessage = sanitizeUserInput(userMessage);
     const wrappedMessage = wrapUserContent(sanitizedMessage);
 
     const userRole = this.memory.detectRole(username);
     const userMemory = this.memory.getMemory(username);
-    const contexto = this.memory.getContext();
+    const context = this.memory.getContext();
     const systemPrompt = this.literales.system_prompt[lang] || this.literales.system_prompt.es;
 
     const contextPrompt = `
 ${systemPrompt}
 
-CONTEXTO DEL CANAL:
-${contexto}
+CHANNEL CONTEXT:
+${context}
 
-USUARIO: ${username}
-ROL: ${userRole}
-${userMemory ? `HISTORIAL: ${userMemory.lastTopics.join(', ')}` : 'Primera interacción'}
+USER: ${username}
+ROLE: ${userRole}
+${userMemory ? `HISTORY: ${userMemory.lastTopics.join(', ')}` : 'First interaction'}
 
-IMPORTANTE:
-- Responde en MÁXIMO 300 caracteres (esto es crítico)
-- Completa siempre tus frases, nunca cortes a mitad
-- Si es Mariajosobrasada o Glorimar97, trátala como reina 👸
-- Si es MOD/VIP/SUB, reconoce su estatus
-- Añade UN emote del canal al final: teseoFeliz, teseoCorazon, teseoClap
+IMPORTANT:
+- Respond in MAXIMUM 300 characters (this is critical)
+- Always complete your sentences, never cut mid-sentence
+- If user is a special member (queen role), treat them royally 👸
+- If MOD/VIP/SUB, acknowledge their status
+- Add ONE channel emote at the end: teseoFeliz, teseoCorazon, teseoClap
 `;
 
     const response = await this.client.chat.completions.create({
@@ -127,7 +127,7 @@ IMPORTANTE:
 
     let result = response.choices[0]?.message?.content || this.getFallback(lang);
 
-    // Truncado inteligente si excede límite
+    // Smart truncation if exceeds limit
     if (result.length > 400) {
       const truncated = result.slice(0, 400);
       const lastDot = truncated.lastIndexOf('.');
@@ -141,14 +141,14 @@ IMPORTANTE:
       }
     }
 
-    // Actualizar memoria
+    // Update memory
     this.memory.updateMemory(username, userMessage.slice(0, 50));
 
     return result;
   }
 
   /**
-   * Pregunta a Manolito con resultados de búsqueda
+   * Question to the bot with search results
    */
   async askWithSearch(
     question: string,
@@ -159,17 +159,17 @@ IMPORTANTE:
   ): Promise<AIResponse> {
     const startLlm = Date.now();
 
-    // Sanitizar input del usuario
+    // Sanitize user input
     const sanitizedQuestion = sanitizeUserInput(question);
 
-    const contexto = this.memory.getContext();
+    const context = this.memory.getContext();
     const userRole = this.memory.detectRole(username);
     const userMemory = this.memory.getMemory(username);
     const userStreak = this.memory.getWatchStreak(username);
 
-    console.log(`🔍 Búsqueda de ${username} (${userRole}): ${sanitizedQuestion}`);
+    console.log(`🔍 Search by ${username} (${userRole}): ${sanitizedQuestion}`);
 
-    // Construir fuentes con formato mejorado
+    // Build sources with improved format
     // Sanitize external content to prevent prompt injection via malicious pages
     const sourcesText = searchResults
       .map((r, i) => {
@@ -180,7 +180,7 @@ IMPORTANTE:
       })
       .join('\n');
 
-    // Obtener nombre del idioma para las instrucciones
+    // Get language name for instructions
     const langNames: Record<SupportedLanguage, string> = {
       es: 'Spanish (Andalusian style)',
       en: 'English (British/Australian casual)',
@@ -193,7 +193,7 @@ IMPORTANTE:
 ${personalityPrompt}
 
 CHANNEL CONTEXT:
-${contexto}
+${context}
 
 USER: ${username}
 ROLE: ${userRole}
@@ -204,7 +204,7 @@ CRITICAL:
 - RESPOND IN ${langName.toUpperCase()}
 - Aim for 250-350 characters when sources have enough info; if sources are sparse, shorter is OK
 - Add ONE channel emote at the end: teseoFeliz, teseoCorazon, teseoClap, teseoRisitas, teseoHappy
-- If user is Mariajosobrasada or Glorimar97, treat as queen 👸
+- If user is a special member (queen role), treat them royally 👸
 `;
 
     const userPrompt = `SEARCH SOURCES (by relevance):
@@ -239,7 +239,7 @@ INSTRUCTIONS:
 
     let text = response.choices[0]?.message?.content || this.getFallback(lang);
 
-    // Truncado inteligente
+    // Smart truncation
     if (text.length > 450) {
       const truncated = text.slice(0, 450);
       const lastDot = truncated.lastIndexOf('.');
@@ -250,7 +250,7 @@ INSTRUCTIONS:
       }
     }
 
-    // Actualizar memoria
+    // Update memory
     this.memory.updateMemory(username, question.slice(0, 50));
 
     return {
@@ -264,7 +264,7 @@ INSTRUCTIONS:
   }
 
   /**
-   * Obtiene un dato curioso aleatorio
+   * Gets a random fun fact
    */
   getQuickFact(lang: SupportedLanguage = 'es'): string {
     const facts = this.literales.facts[lang] || this.literales.facts.es;
@@ -272,15 +272,15 @@ INSTRUCTIONS:
   }
 
   /**
-   * Obtiene un piropo aleatorio
+   * Gets a random compliment
    */
-  getRandomPiropo(lang: SupportedLanguage = 'es'): string {
-    const piropos = this.literales.piropos[lang] || this.literales.piropos.es;
-    return piropos[Math.floor(Math.random() * piropos.length)];
+  getRandomCompliment(lang: SupportedLanguage = 'es'): string {
+    const compliments = this.literales.compliments[lang] || this.literales.compliments.es;
+    return compliments[Math.floor(Math.random() * compliments.length)];
   }
 
   /**
-   * Obtiene un mensaje del bot en el idioma del usuario
+   * Gets a bot message in the user's language
    */
   getMessage(key: string, lang: SupportedLanguage = 'es', replacements: Record<string, string | number> = {}): string {
     let text = this.literales.mensajes_bot[lang]?.[key] || this.literales.mensajes_bot['es'][key] || key;
@@ -292,7 +292,7 @@ INSTRUCTIONS:
   }
 
   /**
-   * Obtiene el fallback de IA
+   * Gets the AI fallback message
    */
   getFallback(lang: SupportedLanguage = 'es'): string {
     return this.literales.fallback_ia[lang] || this.literales.fallback_ia.es;

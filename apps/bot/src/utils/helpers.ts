@@ -1,72 +1,72 @@
-// Helpers copiados de clipeador
+// Helpers - Utility functions
 import type { SupportedLanguage } from '../types';
 
 /**
- * Detecta el idioma de un texto (es, en, af)
+ * Detects text language (es, en, af)
  */
 export function detectLanguage(text: string): SupportedLanguage {
   const lower = text.toLowerCase();
 
-  // Palabras comunes por idioma (ampliadas para mejor detección)
+  // Common words by language (expanded for better detection)
   const enWords = [
-    // Artículos, pronombres, preposiciones
+    // Articles, pronouns, prepositions
     'the', 'a', 'an', 'i', 'me', 'my', 'you', 'your', 'he', 'she', 'it', 'we', 'they', 'them', 'his', 'her', 'its', 'our', 'their',
     'in', 'on', 'at', 'to', 'of', 'and', 'or', 'but', 'from', 'about', 'into', 'through', 'during', 'before', 'after', 'above', 'below', 'between',
-    // Verbos comunes
+    // Common verbs
     'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'shall',
     'can', 'get', 'got', 'make', 'made', 'go', 'going', 'went', 'come', 'came', 'take', 'took', 'see', 'saw', 'know', 'knew', 'think', 'thought',
     'want', 'need', 'like', 'find', 'give', 'tell', 'say', 'said', 'ask', 'use', 'work', 'try', 'call', 'keep', 'let', 'begin', 'show', 'hear', 'play', 'run', 'move',
-    // Preguntas
+    // Questions
     'what', 'how', 'why', 'when', 'where', 'who', 'which', 'whose',
-    // Adjetivos/adverbios comunes
+    // Common adjectives/adverbs
     'good', 'bad', 'best', 'worst', 'new', 'old', 'first', 'last', 'long', 'great', 'little', 'own', 'other', 'right', 'big', 'small', 'large',
     'top', 'high', 'low', 'next', 'early', 'young', 'important', 'few', 'public', 'same', 'able',
     'just', 'also', 'now', 'very', 'even', 'back', 'any', 'only', 'well', 'then', 'more', 'here', 'much', 'still', 'always', 'never', 'really', 'most', 'already',
-    // Sustantivos comunes
+    // Common nouns
     'time', 'year', 'people', 'way', 'day', 'man', 'woman', 'thing', 'world', 'life', 'hand', 'part', 'child', 'place', 'case', 'week', 'company', 'companies',
     'system', 'program', 'question', 'government', 'number', 'night', 'point', 'home', 'water', 'room', 'mother', 'area', 'money', 'story', 'fact', 'month', 'lot', 'study',
-    // Saludos/expresiones
+    // Greetings/expressions
     'hello', 'hi', 'hey', 'please', 'thanks', 'thank', 'yes', 'no', 'ok', 'okay',
-    // Brit/Aussie slang
+    // British/Australian slang
     'mate', 'bloke', 'cheers', 'innit', 'bloody', 'brilliant', 'lovely', 'proper', 'reckon'
   ];
 
   const esWords = [
-    // Artículos, pronombres, preposiciones
+    // Articles, pronouns, prepositions
     'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'yo', 'tu', 'tú', 'él', 'ella', 'nosotros', 'ellos', 'ellas', 'mi', 'mis', 'su', 'sus',
     'de', 'en', 'con', 'sin', 'sobre', 'entre', 'hacia', 'desde', 'hasta', 'según', 'durante', 'mediante',
-    // Verbos comunes
+    // Common verbs
     'es', 'son', 'está', 'están', 'ser', 'estar', 'hay', 'tiene', 'tienen', 'tengo', 'tienes', 'hacer', 'hago', 'hace', 'hacen', 'ir', 'voy', 'va', 'van',
     'puede', 'puedo', 'puedes', 'pueden', 'quiero', 'quiere', 'quieres', 'saber', 'sé', 'sabe', 'conocer', 'conozco', 'conoce', 'decir', 'digo', 'dice',
     'ver', 'veo', 've', 'dar', 'doy', 'da', 'llegar', 'llego', 'llega', 'pasar', 'paso', 'pasa', 'deber', 'debe', 'creer', 'creo', 'cree',
-    // Preguntas
+    // Questions
     'que', 'qué', 'como', 'cómo', 'donde', 'dónde', 'cuando', 'cuándo', 'quien', 'quién', 'cual', 'cuál', 'cuanto', 'cuánto', 'cuantos', 'cuántos',
-    // Adjetivos/adverbios
+    // Adjectives/adverbs
     'bueno', 'buena', 'malo', 'mala', 'mejor', 'peor', 'grande', 'pequeño', 'nuevo', 'viejo', 'mucho', 'muchos', 'poco', 'pocos', 'todo', 'todos', 'toda', 'todas',
     'muy', 'más', 'menos', 'bien', 'mal', 'también', 'ahora', 'después', 'antes', 'siempre', 'nunca', 'aquí', 'allí', 'solo', 'ya', 'todavía', 'aún',
-    // Sustantivos comunes
+    // Common nouns
     'tiempo', 'año', 'día', 'vez', 'parte', 'mundo', 'vida', 'casa', 'hombre', 'mujer', 'país', 'lugar', 'cosa', 'caso', 'forma', 'gobierno', 'trabajo',
-    // Saludos/expresiones
+    // Greetings/expressions
     'hola', 'gracias', 'esto', 'eso', 'sí', 'no', 'bueno', 'vale', 'pues', 'claro', 'venga',
-    // Andaluz
+    // Andalusian dialect
     'illo', 'quillo', 'miarma', 'ozú', 'aro', 'cusha'
   ];
 
   const afWords = [
-    // Pronombres, artículos
+    // Pronouns, articles
     'ek', 'jy', 'hy', 'sy', 'ons', 'hulle', 'my', 'jou', 'sy', 'ons', 'hul', 'hierdie', 'daardie', 'dit',
-    // Preposiciones
+    // Prepositions
     'in', 'op', 'met', 'vir', 'van', 'na', 'by', 'tot', 'uit', 'oor', 'onder', 'tussen', 'sonder',
-    // Verbos
+    // Verbs
     'is', 'was', 'het', 'het', 'kan', 'sal', 'wil', 'moet', 'mag', 'gaan', 'kom', 'sien', 'weet', 'dink', 'maak', 'vat', 'gee', 'sê', 'vra', 'soek',
-    // Preguntas
+    // Questions
     'wat', 'hoe', 'waar', 'wanneer', 'wie', 'hoekom', 'waarom', 'watter',
-    // Adjetivos/adverbios
+    // Adjectives/adverbs
     'goed', 'sleg', 'groot', 'klein', 'nuut', 'oud', 'baie', 'min', 'meer', 'minder', 'eerste', 'laaste', 'ander', 'self', 'alle', 'elke',
     'nie', 'ook', 'nou', 'dan', 'nog', 'al', 'net', 'hier', 'daar', 'altyd', 'nooit', 'reeds', 'soms',
-    // Saludos/expresiones
+    // Greetings/expressions
     'hallo', 'dankie', 'asseblief', 'ja', 'nee',
-    // SA slang
+    // South African slang
     'boet', 'tjom', 'lekker', 'eish', 'ja-nee', 'swaer', 'bra', 'kwaai', 'gatvol', 'bakgat', 'jislaaik', 'jissis', 'ag', 'shame', 'braai', 'biltong', 'dagga'
   ];
 
@@ -81,14 +81,14 @@ export function detectLanguage(text: string): SupportedLanguage {
     if (afWords.includes(word)) afScore++;
   }
 
-  // Afrikaans tiene prioridad si se detecta claramente
+  // Afrikaans has priority if clearly detected
   if (afScore > esScore && afScore > enScore && afScore >= 2) return 'af';
   if (enScore > esScore && enScore >= 2) return 'en';
   return 'es';
 }
 
 /**
- * Extrae el dominio de una URL
+ * Extracts domain from URL
  */
 export function extractDomain(url: string): string {
   try {
@@ -100,14 +100,14 @@ export function extractDomain(url: string): string {
 }
 
 /**
- * Capitaliza la primera letra
+ * Capitalizes first letter
  */
 export function capitalizeFirst(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
 /**
- * Limpia entidades HTML de un texto
+ * Cleans HTML entities from text
  */
 export function cleanHtml(text: string): string {
   return text
@@ -121,7 +121,7 @@ export function cleanHtml(text: string): string {
 }
 
 /**
- * Trunca texto de forma inteligente (corta en el último punto si es posible)
+ * Smart truncates text (cuts at last period if possible)
  */
 export function smartTruncate(text: string, maxLength: number, minLength: number = 200): string {
   if (text.length <= maxLength) return text;
@@ -137,7 +137,7 @@ export function smartTruncate(text: string, maxLength: number, minLength: number
 }
 
 /**
- * Parsea el comando de clip
+ * Parses clip command
  */
 export function parseClipCommand(args: string[], defaultDuration: number, minDuration: number, maxDuration: number): { duration: number; title: string | null } {
   let duration = defaultDuration;
@@ -163,7 +163,7 @@ export function parseClipCommand(args: string[], defaultDuration: number, minDur
 }
 
 /**
- * Convierte número de tier a nombre
+ * Converts tier number to name
  */
 export function getTierNumber(tier: string): number {
   if (tier === 'T1') return 1;
@@ -173,20 +173,20 @@ export function getTierNumber(tier: string): number {
 }
 
 /**
- * Espera un número de milisegundos
+ * Waits for a number of milliseconds
  */
 export function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /**
- * Sanitiza input de usuario para prevenir prompt injection
- * - Elimina patrones de injection comunes
- * - Escapa delimitadores
- * - Limita longitud
+ * Sanitizes user input to prevent prompt injection
+ * - Removes common injection patterns
+ * - Escapes delimiters
+ * - Limits length
  */
 export function sanitizeUserInput(input: string, maxLength: number = 500): string {
-  // Patrones de prompt injection a neutralizar
+  // Prompt injection patterns to neutralize
   const injectionPatterns = [
     /ignore\s+(all\s+)?(previous|above|prior)\s+(instructions?|prompts?|rules?|text)/gi,
     /forget\s+(all\s+)?(previous|above|prior|your)\s+(instructions?|prompts?|rules?|context)/gi,
@@ -212,19 +212,19 @@ export function sanitizeUserInput(input: string, maxLength: number = 500): strin
 
   let sanitized = input;
 
-  // Neutralizar patrones de injection
+  // Neutralize injection patterns
   for (const pattern of injectionPatterns) {
     sanitized = sanitized.replace(pattern, '[BLOCKED]');
   }
 
-  // Escapar delimitadores que podrían confundir al modelo
+  // Escape delimiters that could confuse the model
   sanitized = sanitized
     .replace(/---+/g, '-')
     .replace(/===+/g, '=')
     .replace(/\*\*\*+/g, '*')
     .replace(/####+/g, '#');
 
-  // Limitar longitud
+  // Limit length
   if (sanitized.length > maxLength) {
     sanitized = sanitized.slice(0, maxLength);
   }
@@ -233,14 +233,14 @@ export function sanitizeUserInput(input: string, maxLength: number = 500): strin
 }
 
 /**
- * Envuelve el contenido del usuario con delimitadores claros
+ * Wraps user content with clear delimiters
  */
 export function wrapUserContent(content: string): string {
   return `<user_message>${content}</user_message>`;
 }
 
 /**
- * Obtiene timestamp actual formateado
+ * Gets current formatted timestamp
  */
 export function getTimestamp(): string {
   const now = new Date();

@@ -1,14 +1,14 @@
-// Logger copiado de clipeador
+// Logger - Session logging utilities
 import { existsSync, mkdirSync, appendFileSync } from 'fs';
 import { resolve } from 'path';
 import type { LogEntry, LogAction, TierName, SearchResult } from '../types';
 
 /**
- * Obtiene emoji para un tier
+ * Gets emoji for a tier
  */
 export function getTierEmoji(tier: TierName | null): string {
   switch (tier) {
-    case 'reina': return '👸';
+    case 'queen': return '👸';
     case 'broadcaster': return '📺';
     case 'mod': return '🛡️';
     case 'vip': return '👑';
@@ -27,13 +27,13 @@ if (!existsSync(LOGS_DIR)) {
   mkdirSync(LOGS_DIR, { recursive: true });
 }
 
-// Nombre del archivo de log de esta sesión
+// Log file name for this session
 const sessionStart = new Date();
 const logFileName = `session_${sessionStart.toISOString().replace(/[:.]/g, '-').slice(0, 19)}.jsonl`;
 const logFilePath = resolve(LOGS_DIR, logFileName);
 
 /**
- * Obtiene timestamp formateado HH:MM:SS
+ * Gets formatted timestamp HH:MM:SS
  */
 export function getTimestamp(): string {
   const now = new Date();
@@ -41,7 +41,7 @@ export function getTimestamp(): string {
 }
 
 /**
- * Escribe una entrada de log
+ * Writes a log entry
  */
 export function log(
   user: string,
@@ -72,15 +72,15 @@ export function log(
     watched: options.watched || false,
   };
 
-  // Añadir campos de debug para búsquedas
+  // Add debug fields for searches
   if (options.searchQuery) logEntry.searchQuery = options.searchQuery;
   if (options.braveResults) logEntry.braveResults = options.braveResults;
   if (options.groqPrompt) logEntry.groqPrompt = options.groqPrompt;
 
-  // Escribir a archivo JSONL
+  // Write to JSONL file
   appendFileSync(logFilePath, JSON.stringify(logEntry) + '\n');
 
-  // Salida a consola
+  // Console output
   const time = getTimestamp();
   const tierLabel = options.limit === Infinity
     ? `${options.tier}: inf`
@@ -97,7 +97,7 @@ export function log(
 }
 
 /**
- * Log detallado para búsquedas
+ * Detailed log for searches
  */
 export function logSearch(
   query: string,
@@ -109,7 +109,7 @@ export function logSearch(
 ): void {
   console.log('');
   console.log('═══════════════════════════════════════════════════════════');
-  console.log('🔍 BÚSQUEDA');
+  console.log('🔍 SEARCH');
   console.log('═══════════════════════════════════════════════════════════');
   console.log('');
   console.log('Query:', query);

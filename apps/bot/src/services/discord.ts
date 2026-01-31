@@ -1,4 +1,4 @@
-// DiscordService copiado de clipeador
+// DiscordService - Discord webhook integration
 import type { ClipData } from '../types';
 import type { MemoryManager } from '../managers/memory';
 
@@ -14,36 +14,36 @@ export class DiscordService {
   }
 
   /**
-   * Establece el MemoryManager (mantenido por compatibilidad)
+   * Sets the MemoryManager (kept for compatibility)
    */
   setMemoryManager(_memory: MemoryManager): void {
-    // No-op: ya no se usa para notificaciones de clips
+    // No-op: no longer used for clip notifications
   }
 
   /**
-   * Verifica si hay webhook configurado
+   * Checks if webhook is configured
    */
   hasWebhook(): boolean {
     return !!this.webhookUrl;
   }
 
   /**
-   * Envia una notificacion de emergencia
+   * Sends an emergency notification
    */
   async sendEmergencyNotification(message: string): Promise<void> {
     if (!this.webhookUrl) {
-      console.error('⚠️ No hay webhook para notificacion de emergencia');
+      console.error('⚠️ No webhook configured for emergency notification');
       return;
     }
 
     const payload = {
-      username: 'ManolitoZurrapa',
+      username: 'TwitchToolkitBot',
       embeds: [{
-        title: '⚠️ ALERTA',
+        title: '⚠️ ALERT',
         description: message,
         color: 0xFF0000,
         timestamp: new Date().toISOString(),
-        footer: { text: 'ManolitoZurrapa Bot' }
+        footer: { text: 'TwitchToolkit Bot' }
       }]
     };
 
@@ -53,14 +53,14 @@ export class DiscordService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      console.log('🚨 Notificacion de emergencia enviada a Discord');
+      console.log('🚨 Emergency notification sent to Discord');
     } catch (err) {
-      console.error('❌ Error enviando notificacion de emergencia:', (err as Error).message);
+      console.error('❌ Error sending emergency notification:', (err as Error).message);
     }
   }
 
   /**
-   * Envia un clip a Discord
+   * Sends a clip to Discord
    */
   async sendClip(clipData: ClipData): Promise<boolean> {
     if (!this.webhookUrl) {
@@ -70,8 +70,8 @@ export class DiscordService {
     const { url } = clipData;
 
     const payload = {
-      username: 'ManolitoZurrapa',
-      content: `🎬 Un clip nuevo para las personas\n\n${url}`,
+      username: 'TwitchToolkitBot',
+      content: `🎬 New clip created!\n\n${url}`,
     };
 
     const response = await fetch(this.webhookUrl, {

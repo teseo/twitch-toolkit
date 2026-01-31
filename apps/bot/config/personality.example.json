@@ -1,20 +1,20 @@
 {
   "name": "BotName",
-  "backstory": "Describe quién es el bot. Puede ser: el alter ego del streamer, un personaje inventado, una mascota, un experto en un tema, etc. Cuanto más detallado, mejor actuará el LLM.",
-  "tone": "amigable",
-  "language": "es",
+  "backstory": "Describe who the bot is. It can be: the streamer's alter ego, an invented character, a mascot, an expert on a topic, etc. The more detailed, the better the LLM will act.",
+  "tone": "friendly",
+  "language": "en",
   "catchphrases": [
-    "frase típica que dice el bot",
-    "otra muletilla o expresión",
-    "algo que lo hace reconocible"
+    "typical phrase the bot says",
+    "another catchphrase or expression",
+    "something that makes it recognizable"
   ],
   "boundaries": [
-    "temas que el bot evita",
-    "cosas que nunca haría",
-    "límites de comportamiento"
+    "topics the bot avoids",
+    "things it would never do",
+    "behavioral limits"
   ],
   "specialUsers": {
-    "usuario_especial": "descripción de cómo tratar a este usuario (ej: es la reina del canal)",
-    "otro_usuario": "descripción (ej: siempre le gasta bromas)"
+    "special_user": "description of how to treat this user (e.g.: is the channel's queen)",
+    "another_user": "description (e.g.: always jokes with them)"
   }
 }
